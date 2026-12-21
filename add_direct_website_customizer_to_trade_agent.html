@@ -1,0 +1,3320 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TradeLog Pro — Obsidian Trading Journal</title>
+
+  <!-- Minimalist System + Bengali Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Hind Siliguri"', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            obsidian: '#0b0f17',
+            surface: '#111622',
+            elevated: '#171e2e'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js & Lucide Icons CDNs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      background-color: #070b14;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hind Siliguri", sans-serif;
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-image:
+        radial-gradient(ellipse 65% 45% at 15% 0%, rgba(56, 189, 248, 0.09), transparent 70%),
+        radial-gradient(ellipse 55% 40% at 88% 8%, rgba(16, 185, 129, 0.06), transparent 70%);
+      background-attachment: fixed;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .font-mono, .tabular-nums {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .glass-card {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.06), rgba(13, 19, 32, 0.68));
+      backdrop-filter: blur(20px) saturate(145%);
+      -webkit-backdrop-filter: blur(20px) saturate(145%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+        0 16px 38px -20px rgba(2, 6, 23, 0.9);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(56, 189, 248, 0.32);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+        0 20px 44px -20px rgba(2, 6, 23, 0.95);
+    }
+
+    .glass-surface {
+      background: rgba(9, 14, 24, 0.78);
+      backdrop-filter: blur(22px) saturate(145%);
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
+      box-shadow: inset 0 -1px 0 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-cta {
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.28), rgba(14, 165, 233, 0.12));
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.42),
+        0 10px 26px -10px rgba(56, 189, 248, 0.55);
+    }
+    .glass-cta:hover {
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.4), rgba(14, 165, 233, 0.18));
+      border-color: rgba(186, 230, 253, 0.7);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.55),
+        0 14px 30px -10px rgba(56, 189, 248, 0.72);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070b14; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .fade-in { animation: fadeIn 0.2s ease-out forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+  <style id="agentCustomStyle"></style>
+</head>
+<body class="min-h-screen flex text-slate-100 overflow-x-hidden selection:bg-sky-500/30 selection:text-white">
+
+  <!-- ==================== DESKTOP SIDEBAR ==================== -->
+  <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 glass-surface border-r border-white/10 z-40">
+    <div class="h-16 px-6 flex items-center gap-3 border-b border-slate-800/80">
+      <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center">
+        <i data-lucide="candlestick-chart" class="w-4 h-4 text-sky-400"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-sm font-medium tracking-tight text-white">TradeLog</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/25 font-medium">PRO</span>
+        </div>
+        <p class="text-[10px] text-slate-400">Institutional Desk</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 px-3 py-6 space-y-1.5">
+      <p class="px-3 mb-2 text-[10px] font-medium uppercase tracking-[0.12em] text-slate-400">Workspace</p>
+      <button type="button" data-tab="dashboard" class="nav-tab w-full px-3.5 py-2.5 rounded-xl text-sm flex items-center gap-3 transition-all">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Dashboard</span>
+      </button>
+      <button type="button" data-tab="journal" class="nav-tab w-full px-3.5 py-2.5 rounded-xl text-sm flex items-center gap-3 transition-all">
+        <i data-lucide="book-open" class="w-4 h-4"></i><span>Journal</span>
+      </button>
+      <button type="button" data-tab="calendar" class="nav-tab w-full px-3.5 py-2.5 rounded-xl text-sm flex items-center gap-3 transition-all">
+        <i data-lucide="calendar-days" class="w-4 h-4"></i><span>Calendar</span>
+      </button>
+      <button type="button" data-tab="compounding" class="nav-tab w-full px-3.5 py-2.5 rounded-xl text-sm flex items-center gap-3 transition-all">
+        <i data-lucide="calculator" class="w-4 h-4"></i><span>Compounding</span>
+      </button>
+    </nav>
+
+    <div class="p-4 border-t border-slate-800/90 space-y-2.5">
+      <button type="button" id="openSettingsBtn" class="w-full text-left p-3.5 rounded-xl bg-[#070b14] hover:bg-[#111a2e] border border-slate-800 hover:border-sky-500/40 transition-all group">
+        <div class="flex items-center justify-between text-[10px] font-medium uppercase tracking-[0.1em] text-slate-400 mb-1">
+          <span>Starting Balance</span>
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400 group-hover:rotate-12 transition-transform"></i>
+        </div>
+        <div id="sidebarStartBalance" class="font-mono text-base font-medium text-white tabular-nums">$10,000.00</div>
+        <div class="flex items-center gap-1.5 mt-1.5 text-[10px] text-emerald-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span class="font-mono">tradelog_pro_direct_v1</span>
+        </div>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN SHELL ==================== -->
+  <div class="flex-1 flex flex-col min-w-0 lg:pl-64 pb-20 lg:pb-0">
+    <header class="sticky top-0 z-30 h-16 glass-surface border-b border-white/10 px-4 sm:px-8 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="lg:hidden w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0">
+          <i data-lucide="candlestick-chart" class="w-4 h-4 text-sky-400"></i>
+        </div>
+        <h1 id="headerTitle" class="text-base sm:text-lg font-medium tracking-tight text-white truncate">Dashboard</h1>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="openAgentBtn" class="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-xs text-sky-200 flex items-center gap-1.5 transition-all cursor-pointer">
+          <i data-lucide="bot" class="w-3.5 h-3.5 text-sky-300"></i>
+          <span>Talk to Agent</span>
+        </button>
+        <button type="button" id="headerSeedDemoBtn" class="px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 border border-white/10 hover:border-rose-400/35 text-xs text-slate-300 hover:text-rose-200 flex items-center gap-1.5 transition-all cursor-pointer">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Demo Trades</span>
+        </button>
+        <button type="button" id="openAddTradeBtn" class="glass-cta px-4 py-2 rounded-xl active:scale-[0.98] text-sky-50 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
+          <i data-lucide="plus" class="w-3.5 h-3.5 text-sky-200 stroke-[2.5]"></i>
+          <span>Log New Trade</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-7 space-y-7">
+
+      <!-- ==================== TAB 1: DASHBOARD ==================== -->
+      <section id="tab-dashboard" class="tab-panel space-y-7 fade-in">
+        <!-- Daily / Weekly / Monthly Outcome Strip -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="glass-card rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-400/25 flex items-center justify-center shrink-0">
+                <i data-lucide="sun" class="w-5 h-5 text-sky-400"></i>
+              </div>
+              <div>
+                <p class="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-400">Daily Outcome</p>
+                <p id="kpiDailyPL" class="font-mono text-xl font-medium text-white mt-0.5 tabular-nums">$0.00</p>
+              </div>
+            </div>
+            <div class="text-right space-y-1">
+              <span id="kpiDailyWR" class="inline-block font-mono text-[11px] px-2 py-0.5 rounded-md bg-white/[0.05] text-slate-300 border border-white/10 tabular-nums">0.0% WR</span>
+              <p class="text-[11px] text-slate-400"><span id="kpiDailyTrades" class="font-mono text-white tabular-nums">0</span> trades</p>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-400/25 flex items-center justify-center shrink-0">
+                <i data-lucide="calendar-range" class="w-5 h-5 text-sky-400"></i>
+              </div>
+              <div>
+                <p class="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-400">Weekly Outcome</p>
+                <p id="kpiWeeklyPL" class="font-mono text-xl font-medium text-white mt-0.5 tabular-nums">$0.00</p>
+              </div>
+            </div>
+            <div class="text-right space-y-1">
+              <span id="kpiWeeklyWR" class="inline-block font-mono text-[11px] px-2 py-0.5 rounded-md bg-white/[0.05] text-slate-300 border border-white/10 tabular-nums">0.0% WR</span>
+              <p class="text-[11px] text-slate-400"><span id="kpiWeeklyTrades" class="font-mono text-white tabular-nums">0</span> trades</p>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-400/25 flex items-center justify-center shrink-0">
+                <i data-lucide="calendar-check" class="w-5 h-5 text-sky-400"></i>
+              </div>
+              <div>
+                <p class="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-400">Monthly Outcome</p>
+                <p id="kpiMonthlyPL" class="font-mono text-xl font-medium text-white mt-0.5 tabular-nums">$0.00</p>
+              </div>
+            </div>
+            <div class="text-right space-y-1">
+              <span id="kpiMonthlyWR" class="inline-block font-mono text-[11px] px-2 py-0.5 rounded-md bg-white/[0.05] text-slate-300 border border-white/10 tabular-nums">0.0% WR</span>
+              <p class="text-[11px] text-slate-400"><span id="kpiMonthlyTrades" class="font-mono text-white tabular-nums">0</span> trades</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 12 KPI Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div class="glass-card rounded-2xl p-5 flex items-start justify-between">
+            <div>
+              <p class="text-[11px] text-neutral-400">Net P/L</p>
+              <p id="kpiNetPL" class="font-mono text-xl sm:text-2xl font-medium mt-2 tabular-nums">$0.00</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/25 flex items-center justify-center">
+              <i data-lucide="wallet" class="w-4 h-4 text-white"></i>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex items-start justify-between">
+            <div>
+              <p class="text-[11px] text-neutral-400">Win Rate</p>
+              <p id="kpiWinRate" class="font-mono text-xl sm:text-2xl font-medium text-emerald-400 mt-2 tabular-nums">0.0%</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-emerald-600/15 border border-emerald-500/35 flex items-center justify-center">
+              <i data-lucide="target" class="w-4 h-4 text-emerald-400"></i>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex items-start justify-between">
+            <div>
+              <p class="text-[11px] text-neutral-400">Profit Factor</p>
+              <p id="kpiProfitFactor" class="font-mono text-xl sm:text-2xl font-medium text-white mt-2 tabular-nums">0.00</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/25 flex items-center justify-center">
+              <i data-lucide="scale" class="w-4 h-4 text-white"></i>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex items-start justify-between">
+            <div>
+              <p class="text-[11px] text-neutral-400">Expectancy</p>
+              <p id="kpiExpectancy" class="font-mono text-xl sm:text-2xl font-medium text-white mt-2 tabular-nums">$0.00</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/25 flex items-center justify-center">
+              <i data-lucide="activity" class="w-4 h-4 text-white"></i>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex items-start justify-between">
+            <div>
+              <p class="text-[11px] text-neutral-400">Biggest Win</p>
+              <p id="kpiBiggestWin" class="font-mono text-xl sm:text-2xl font-medium text-emerald-400 mt-2 tabular-nums">$0.00</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-emerald-600/15 border border-emerald-500/35 flex items-center justify-center">
+              <i data-lucide="trophy" class="w-4 h-4 text-emerald-400"></i>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex items-start justify-between">
+            <div>
+              <p class="text-[11px] text-neutral-400">Biggest Loss</p>
+              <p id="kpiBiggestLoss" class="font-mono text-xl sm:text-2xl font-medium text-red-400 mt-2 tabular-nums">$0.00</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-red-600/15 border border-red-500/35 flex items-center justify-center">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-red-400"></i>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex items-start justify-between">
+            <div>
+              <p class="text-[11px] text-neutral-400">Total Lots Used</p>
+              <p id="kpiTotalLots" class="font-mono text-xl sm:text-2xl font-medium text-white mt-2 tabular-nums">0.00</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/25 flex items-center justify-center">
+              <i data-lucide="coins" class="w-4 h-4 text-white"></i>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex items-start justify-between">
+            <div>
+              <p class="text-[11px] text-neutral-400">Active Days</p>
+              <p id="kpiActiveDays" class="font-mono text-xl sm:text-2xl font-medium text-white mt-2 tabular-nums">0</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/25 flex items-center justify-center">
+              <i data-lucide="calendar-clock" class="w-4 h-4 text-white"></i>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex items-start justify-between">
+            <div>
+              <p class="text-[11px] text-neutral-400">Avg Win</p>
+              <p id="kpiAvgWin" class="font-mono text-xl sm:text-2xl font-medium text-emerald-400 mt-2 tabular-nums">$0.00</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-emerald-600/15 border border-emerald-500/35 flex items-center justify-center">
+              <i data-lucide="arrow-up-right" class="w-4 h-4 text-emerald-400"></i>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex items-start justify-between">
+            <div>
+              <p class="text-[11px] text-neutral-400">Avg Loss</p>
+              <p id="kpiAvgLoss" class="font-mono text-xl sm:text-2xl font-medium text-red-400 mt-2 tabular-nums">$0.00</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-red-600/15 border border-red-500/35 flex items-center justify-center">
+              <i data-lucide="arrow-down-right" class="w-4 h-4 text-red-400"></i>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex items-start justify-between">
+            <div>
+              <p class="text-[11px] text-neutral-400">Total Trades</p>
+              <p id="kpiTotalTrades" class="font-mono text-xl sm:text-2xl font-medium text-white mt-2 tabular-nums">0</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/25 flex items-center justify-center">
+              <i data-lucide="layers" class="w-4 h-4 text-white"></i>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 flex items-start justify-between">
+            <div>
+              <p class="text-[11px] text-neutral-400">Max Drawdown</p>
+              <p id="kpiMaxDD" class="font-mono text-xl sm:text-2xl font-medium text-red-400 mt-2 tabular-nums">$0.00</p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-red-600/15 border border-red-500/35 flex items-center justify-center">
+              <i data-lucide="trending-down" class="w-4 h-4 text-red-400"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 glass-card rounded-2xl p-6">
+            <div class="flex items-center justify-between mb-5">
+              <div>
+                <h2 class="text-sm font-medium text-white">Equity Curve</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Cumulative account balance progression</p>
+              </div>
+              <span id="chartEquityBadge" class="font-mono text-xs px-3 py-1 rounded-lg bg-sky-500/10 text-sky-300 border border-sky-400/30 tabular-nums">$10,000.00</span>
+            </div>
+            <div id="equityChartFallback" class="relative h-64 w-full">
+              <canvas id="equityChart"></canvas>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-6 flex flex-col">
+            <div class="mb-4">
+              <h2 class="text-sm font-medium text-white">Outcome Distribution</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Wins, losses &amp; breakeven ratio</p>
+            </div>
+            <div class="relative h-48 w-full flex items-center justify-center">
+              <canvas id="outcomeChart"></canvas>
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                <span id="donutTotal" class="font-mono text-2xl font-medium text-white tabular-nums">0</span>
+                <span class="text-[10px] uppercase tracking-[0.12em] text-slate-400">Trades</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center mt-4 pt-4 border-t border-slate-800">
+              <div class="rounded-xl bg-emerald-500/10 py-2 border border-emerald-500/30">
+                <p id="donutWin" class="font-mono text-sm font-medium text-emerald-400 tabular-nums">0</p>
+                <p class="text-[10px] text-emerald-300">WIN</p>
+              </div>
+              <div class="rounded-xl bg-rose-500/10 py-2 border border-rose-500/30">
+                <p id="donutLoss" class="font-mono text-sm font-medium text-rose-400 tabular-nums">0</p>
+                <p class="text-[10px] text-rose-300">LOSS</p>
+              </div>
+              <div class="rounded-xl bg-amber-500/10 py-2 border border-amber-500/30">
+                <p id="donutBE" class="font-mono text-sm font-medium text-amber-300 tabular-nums">0</p>
+                <p class="text-[10px] text-amber-200">BE</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row 2 -->
+        <div class="glass-card rounded-2xl p-6">
+          <div class="mb-5">
+            <h2 class="text-sm font-medium text-white">P/L by Pair</h2>
+            <p class="text-xs text-neutral-400 mt-0.5">Net realized profit &amp; loss across active instruments</p>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="pairChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: JOURNAL ==================== -->
+      <section id="tab-journal" class="tab-panel hidden space-y-6 fade-in">
+        <div class="glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="relative flex-1 max-w-md">
+              <i data-lucide="search" class="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="searchInput" type="text" placeholder="Search pair, outcome, notes..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-[#050505] border border-white/20 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-white" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="journalSeedDemoBtn" class="px-3.5 py-2 rounded-xl bg-red-600/15 hover:bg-red-600/25 border border-red-500/40 text-xs text-red-300 flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Seed Demo</span>
+              </button>
+              <button type="button" id="exportCsvBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/40 text-xs text-emerald-300 flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Export CSV</span>
+              </button>
+              <button type="button" id="journalAddTradeBtn" class="glass-cta px-4 py-2 rounded-xl active:scale-[0.98] text-sky-50 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
+                <i data-lucide="plus" class="w-3.5 h-3.5 text-sky-200 stroke-[2.5]"></i><span>Log New Trade</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-white/15">
+            <select id="filterPair" class="px-3.5 py-2 rounded-xl bg-[#050505] border border-white/20 text-xs font-mono text-white focus:outline-none focus:border-white">
+              <option value="ALL">All Pairs (29)</option>
+            </select>
+            <select id="filterOutcome" class="px-3.5 py-2 rounded-xl bg-[#050505] border border-white/20 text-xs text-white focus:outline-none focus:border-white">
+              <option value="ALL">All Outcomes</option>
+              <option value="WIN">WIN</option>
+              <option value="LOSS">LOSS</option>
+              <option value="BE">BE</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-white/15 flex items-center justify-between">
+            <h2 class="text-sm font-medium text-white">Executed Trades</h2>
+            <span id="journalCount" class="font-mono text-xs px-2.5 py-1 rounded-lg bg-[#050505] text-white border border-white/20 tabular-nums">0 trades</span>
+          </div>
+          <div class="overflow-x-auto max-h-[65vh]">
+            <table class="w-full text-left text-xs whitespace-nowrap">
+              <thead class="sticky top-0 z-10 bg-[#0a0a0b] border-b border-white/15 text-neutral-400 uppercase tracking-[0.08em] text-[10px]">
+                <tr>
+                  <th class="px-4 py-3.5 font-medium">Trade ID</th>
+                  <th class="px-4 py-3.5 font-medium">Date</th>
+                  <th class="px-4 py-3.5 font-medium">Pair</th>
+                  <th class="px-4 py-3.5 font-medium">Session</th>
+                  <th class="px-4 py-3.5 font-medium">Side</th>
+                  <th class="px-4 py-3.5 font-medium text-right">Entry / SL / TP</th>
+                  <th class="px-4 py-3.5 font-medium text-center">R:R</th>
+                  <th class="px-4 py-3.5 font-medium text-center">Outcome</th>
+                  <th class="px-4 py-3.5 font-medium text-right">P/L ($)</th>
+                  <th class="px-4 py-3.5 font-medium text-center">Chart</th>
+                  <th class="px-4 py-3.5 font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tradesTableBody" class="divide-y divide-white/10"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: CALENDAR ==================== -->
+      <section id="tab-calendar" class="tab-panel hidden space-y-6 fade-in">
+        <div class="glass-card rounded-2xl p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 id="calTitle" class="text-lg font-medium text-white">Month Year</h2>
+              <p id="calSummary" class="font-mono text-xs text-neutral-400 mt-1 tabular-nums">Monthly P/L: $0.00 • 0 trades</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="calPrevBtn" class="px-3 py-2 rounded-xl bg-[#050505] hover:bg-white/10 border border-white/20 text-xs text-white flex items-center gap-1">
+                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i> Prev
+              </button>
+              <button type="button" id="calTodayBtn" class="px-3.5 py-2 rounded-xl bg-white text-black font-medium text-xs">
+                Today
+              </button>
+              <button type="button" id="calNextBtn" class="px-3 py-2 rounded-xl bg-[#050505] hover:bg-white/10 border border-white/20 text-xs text-white flex items-center gap-1">
+                Next <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 gap-2 text-center text-[10px] font-medium uppercase tracking-[0.1em] text-neutral-400 mb-3">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+          <div id="calendarGrid" class="grid grid-cols-7 gap-2"></div>
+        </div>
+
+        <div id="dayInspector" class="glass-card rounded-2xl p-6 hidden">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 id="dayInspectorTitle" class="font-mono text-sm font-medium text-white">Selected Date</h3>
+              <p id="dayInspectorMeta" class="font-mono text-xs text-neutral-400 mt-0.5">0 trades</p>
+            </div>
+            <button type="button" id="closeInspectorBtn" class="px-3 py-1.5 rounded-lg bg-[#050505] border border-white/20 text-xs text-neutral-300 hover:text-white">Close</button>
+          </div>
+          <div id="dayInspectorList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: COMPOUNDING ==================== -->
+      <section id="tab-compounding" class="tab-panel hidden space-y-6 fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 glass-card rounded-2xl p-6 space-y-5">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-emerald-600/15 border border-emerald-500/35 flex items-center justify-center">
+                <i data-lucide="calculator" class="w-5 h-5 text-emerald-400"></i>
+              </div>
+              <div>
+                <h2 class="text-sm font-medium text-white">Compounding Parameters</h2>
+                <p class="text-xs text-neutral-400">Saved locally in tradelog_pro_direct_v1</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="cmpStart" class="block text-[11px] text-neutral-400 mb-1.5">Starting Capital ($)</label>
+                <input id="cmpStart" type="number" step="any" min="1" class="w-full px-3.5 py-2.5 rounded-xl bg-[#050505] border border-white/20 font-mono text-xs text-white tabular-nums focus:outline-none focus:border-white" />
+              </div>
+              <div>
+                <label for="cmpRate" class="block text-[11px] text-neutral-400 mb-1.5">Gain / Period (%)</label>
+                <input id="cmpRate" type="number" step="any" min="0" class="w-full px-3.5 py-2.5 rounded-xl bg-[#050505] border border-white/20 font-mono text-xs text-emerald-400 tabular-nums focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label for="cmpPeriods" class="block text-[11px] text-neutral-400 mb-1.5">Periods</label>
+                <input id="cmpPeriods" type="number" step="1" min="1" max="365" class="w-full px-3.5 py-2.5 rounded-xl bg-[#050505] border border-white/20 font-mono text-xs text-white tabular-nums focus:outline-none focus:border-white" />
+              </div>
+              <div>
+                <label for="cmpType" class="block text-[11px] text-neutral-400 mb-1.5">Period Type</label>
+                <select id="cmpType" class="w-full px-3.5 py-2.5 rounded-xl bg-[#050505] border border-white/20 text-xs text-white focus:outline-none focus:border-white">
+                  <option value="Days">Days</option>
+                  <option value="Trades">Trades</option>
+                  <option value="Weeks">Weeks</option>
+                  <option value="Months">Months</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 pt-2">
+              <div class="p-3.5 rounded-xl bg-[#050505] border border-white/15">
+                <p class="text-[10px] text-neutral-400">Projected</p>
+                <p id="cmpFinal" class="font-mono text-sm font-medium text-white mt-1 tabular-nums">$0.00</p>
+                <p id="cmpFinalSub" class="text-[10px] text-neutral-500 mt-0.5">After 30 Days</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-[#050505] border border-white/15">
+                <p class="text-[10px] text-neutral-400">Total Profit</p>
+                <p id="cmpProfit" class="font-mono text-sm font-medium text-emerald-400 mt-1 tabular-nums">$0.00</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-[#050505] border border-white/15">
+                <p class="text-[10px] text-neutral-400">Return</p>
+                <p id="cmpReturn" class="font-mono text-sm font-medium text-white mt-1 tabular-nums">0.00%</p>
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="button" id="cmpResetBtn" class="px-3.5 py-2 rounded-xl bg-[#050505] hover:bg-white/10 border border-white/20 text-xs text-white">
+                Reset Defaults
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 glass-card rounded-2xl p-6 flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-sm font-medium text-white">Compounding Curve</h2>
+                <p class="text-xs text-neutral-400 mt-0.5">Exponential balance growth projection</p>
+              </div>
+              <span id="cmpBadge" class="font-mono text-xs px-3 py-1 rounded-lg bg-emerald-600/15 text-emerald-300 border border-emerald-500/35 tabular-nums">5.0% / Day</span>
+            </div>
+            <div class="relative h-72 w-full">
+              <canvas id="compoundingChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-white/15 flex items-center justify-between">
+            <h2 class="text-sm font-medium text-white">Projection Schedule</h2>
+            <span id="cmpCount" class="font-mono text-xs px-2.5 py-1 rounded-lg bg-[#050505] text-white border border-white/20 tabular-nums">30 days</span>
+          </div>
+          <div class="overflow-x-auto max-h-96">
+            <table class="w-full text-left text-xs whitespace-nowrap">
+              <thead class="sticky top-0 z-10 bg-[#0a0a0b] border-b border-white/15 text-neutral-400 uppercase tracking-[0.08em] text-[10px]">
+                <tr>
+                  <th class="px-5 py-3 font-medium">Period</th>
+                  <th class="px-5 py-3 font-medium text-right">Start Balance</th>
+                  <th class="px-5 py-3 font-medium text-right">Gain</th>
+                  <th class="px-5 py-3 font-medium text-right">End Balance</th>
+                  <th class="px-5 py-3 font-medium text-right">Cumulative %</th>
+                </tr>
+              </thead>
+              <tbody id="cmpTableBody" class="divide-y divide-white/10"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MOBILE BOTTOM NAV ==================== -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 glass-surface border-t border-white/15 px-2 flex items-center justify-around">
+    <button type="button" data-tab="dashboard" class="nav-tab flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px]">
+      <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Dashboard</span>
+    </button>
+    <button type="button" data-tab="journal" class="nav-tab flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px]">
+      <i data-lucide="book-open" class="w-4 h-4"></i><span>Journal</span>
+    </button>
+    <button type="button" data-tab="calendar" class="nav-tab flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px]">
+      <i data-lucide="calendar-days" class="w-4 h-4"></i><span>Calendar</span>
+    </button>
+    <button type="button" data-tab="compounding" class="nav-tab flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px]">
+      <i data-lucide="calculator" class="w-4 h-4"></i><span>Compounding</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL: ADD / EDIT TRADE ==================== -->
+  <div id="tradeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-md p-4 overflow-y-auto">
+    <div class="glass-card rounded-2xl w-full max-w-xl overflow-hidden fade-in my-auto border-white/15 shadow-[0_28px_70px_-20px_rgba(2,6,23,0.98)]">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-sky-400"></i>
+          </div>
+          <div>
+            <h3 id="tradeModalTitle" class="text-sm font-semibold text-white tracking-tight">Add New Trade</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">ট্রেড আইডি, সেশন, Entry/SL/TP, R:R ও ইমেজ লিংক</p>
+          </div>
+        </div>
+        <button type="button" data-close="tradeModal" class="p-2 text-slate-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-all cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="tradeForm" class="p-6 space-y-4">
+        <input type="hidden" id="editTradeId" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="fTradeId" class="block text-[11px] font-medium text-slate-300 mb-1.5">Trade ID</label>
+            <input id="fTradeId" type="text" readonly class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/10 font-mono text-xs text-sky-300" />
+          </div>
+          <div>
+            <label for="fDate" class="block text-[11px] font-medium text-slate-300 mb-1.5">Trade Date</label>
+            <input id="fDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 font-mono text-xs text-white focus:outline-none focus:border-sky-400 transition-colors" />
+          </div>
+          <div>
+            <label for="fSession" class="block text-[11px] font-medium text-slate-300 mb-1.5">Trading Session</label>
+            <select id="fSession" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 text-xs text-white focus:outline-none focus:border-sky-400 transition-colors">
+              <option value="Asian">Asian</option>
+              <option value="London">London</option>
+              <option value="New York">New York</option>
+              <option value="Overlap">Overlap</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="fPair" class="block text-[11px] font-medium text-slate-300 mb-1.5">Currency Pair</label>
+            <select id="fPair" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 font-mono text-xs text-white focus:outline-none focus:border-sky-400 transition-colors"></select>
+          </div>
+          <div>
+            <label for="fSide" class="block text-[11px] font-medium text-slate-300 mb-1.5">Direction</label>
+            <select id="fSide" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 font-mono text-xs text-white focus:outline-none focus:border-sky-400 transition-colors">
+              <option value="BUY">BUY</option>
+              <option value="SELL">SELL</option>
+            </select>
+          </div>
+          <div>
+            <label for="fOutcome" class="block text-[11px] font-medium text-slate-300 mb-1.5">Trade Outcome</label>
+            <select id="fOutcome" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 font-mono text-xs text-white focus:outline-none focus:border-sky-400 transition-colors">
+              <option value="WIN">WIN</option>
+              <option value="LOSS">LOSS</option>
+              <option value="BE">BE</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="fEntry" class="block text-[11px] font-medium text-slate-300 mb-1.5">Entry Price</label>
+            <input id="fEntry" type="number" step="any" required placeholder="2650.00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 font-mono text-xs text-white tabular-nums focus:outline-none focus:border-sky-400 transition-colors" />
+          </div>
+          <div>
+            <label for="fSL" class="block text-[11px] font-medium text-slate-300 mb-1.5">Stop Loss</label>
+            <input id="fSL" type="number" step="any" required placeholder="2640.00" class="w-full px-3.5 py-2.5 rounded-xl bg-rose-950/35 border border-rose-500/35 font-mono text-xs text-rose-300 tabular-nums focus:outline-none focus:border-rose-400 transition-colors" />
+          </div>
+          <div>
+            <label for="fTP" class="block text-[11px] font-medium text-slate-300 mb-1.5">Take Profit</label>
+            <input id="fTP" type="number" step="any" required placeholder="2675.00" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-950/35 border border-emerald-500/35 font-mono text-xs text-emerald-300 tabular-nums focus:outline-none focus:border-emerald-400 transition-colors" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="fRR" class="text-[11px] font-medium text-slate-300">Risk-to-Reward</label>
+              <button type="button" id="autoCalcRrBtn" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/30 hover:bg-sky-500/25 transition-colors cursor-pointer">Auto</button>
+            </div>
+            <input id="fRR" type="text" placeholder="1:2.50" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 font-mono text-xs text-white tabular-nums focus:outline-none focus:border-sky-400 transition-colors" />
+          </div>
+          <div>
+            <label for="fLots" class="block text-[11px] font-medium text-slate-300 mb-1.5">Lots (for P/L)</label>
+            <input id="fLots" type="number" step="0.01" min="0.01" value="0.10" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 font-mono text-xs text-white tabular-nums focus:outline-none focus:border-sky-400 transition-colors" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="fPL" class="text-[11px] font-medium text-slate-300">P/L ($)</label>
+              <button type="button" id="autoCalcPlBtn" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/25 transition-colors cursor-pointer">Derive</button>
+            </div>
+            <input id="fPL" type="number" step="any" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 font-mono text-xs text-white tabular-nums focus:outline-none focus:border-emerald-400 transition-colors" />
+          </div>
+        </div>
+
+        <div>
+          <label for="fImageLink" class="block text-[11px] font-medium text-slate-300 mb-1.5">Image Link (Chart Screenshot URL)</label>
+          <input id="fImageLink" type="url" placeholder="https://www.tradingview.com/x/..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 font-mono text-xs text-white focus:outline-none focus:border-sky-400 transition-colors" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-white/10">
+          <button type="button" data-close="tradeModal" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-200 transition-all cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 active:scale-[0.98] text-xs font-semibold text-slate-950 shadow-[0_8px_22px_-8px_rgba(56,189,248,0.55)] transition-all cursor-pointer">Save Trade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: VIEW TRADE DETAILS ==================== -->
+  <div id="detailsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="glass-card rounded-2xl w-full max-w-xl overflow-hidden fade-in my-auto">
+      <div class="px-6 py-4 border-b border-white/15 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <h3 class="text-sm font-medium text-white">Trade Details</h3>
+          <span id="dTradeId" class="font-mono text-[11px] px-2 py-0.5 rounded bg-white/10 text-white border border-white/25">TRD-0000</span>
+        </div>
+        <button type="button" data-close="detailsModal" class="p-1.5 text-neutral-400 hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4 text-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div class="p-3 rounded-xl bg-[#050505] border border-white/15">
+            <p class="text-[10px] text-neutral-400">Trade Date</p>
+            <p id="dDate" class="font-mono text-white mt-1 tabular-nums">—</p>
+          </div>
+          <div class="p-3 rounded-xl bg-[#050505] border border-white/15">
+            <p class="text-[10px] text-neutral-400">Currency Pair</p>
+            <p id="dPair" class="font-mono text-white mt-1">—</p>
+          </div>
+          <div class="p-3 rounded-xl bg-[#050505] border border-white/15">
+            <p class="text-[10px] text-neutral-400">Trading Session</p>
+            <p id="dSession" class="text-white mt-1">—</p>
+          </div>
+          <div class="p-3 rounded-xl bg-[#050505] border border-white/15">
+            <p class="text-[10px] text-neutral-400">Side</p>
+            <p id="dSide" class="font-mono mt-1">—</p>
+          </div>
+          <div class="p-3 rounded-xl bg-[#050505] border border-white/15">
+            <p class="text-[10px] text-neutral-400">Risk-to-Reward</p>
+            <p id="dRR" class="font-mono text-white mt-1 tabular-nums">—</p>
+          </div>
+          <div class="p-3 rounded-xl bg-[#050505] border border-white/15">
+            <p class="text-[10px] text-neutral-400">Outcome / P/L</p>
+            <p id="dOutcomePL" class="font-mono mt-1 tabular-nums">—</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="p-3 rounded-xl bg-[#050505] border border-white/15">
+            <p class="text-[10px] text-neutral-400">Entry Price</p>
+            <p id="dEntry" class="font-mono text-white mt-1 tabular-nums">—</p>
+          </div>
+          <div class="p-3 rounded-xl bg-[#050505] border border-white/15">
+            <p class="text-[10px] text-neutral-400">Stop Loss</p>
+            <p id="dSL" class="font-mono text-red-400 mt-1 tabular-nums">—</p>
+          </div>
+          <div class="p-3 rounded-xl bg-[#050505] border border-white/15">
+            <p class="text-[10px] text-neutral-400">Take Profit</p>
+            <p id="dTP" class="font-mono text-emerald-400 mt-1 tabular-nums">—</p>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-[#050505] border border-white/15 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] text-neutral-400">Image Link</span>
+            <a id="dImageUrl" href="#" target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] text-white hover:underline truncate max-w-[360px]">No image link</a>
+          </div>
+          <div id="dImageWrap" class="hidden rounded-xl overflow-hidden border border-white/15 bg-black">
+            <img id="dImagePreview" src="" alt="Trade Chart Preview" class="w-full max-h-60 object-contain" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/15">
+          <button type="button" id="detailsEditBtn" class="px-4 py-2 rounded-xl bg-white text-black font-medium">Edit Trade</button>
+          <button type="button" data-close="detailsModal" class="px-4 py-2 rounded-xl bg-[#050505] border border-white/20 text-white">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: STARTING BALANCE ==================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-2xl w-full max-w-sm overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-white/15 flex items-center justify-between">
+        <h3 class="text-sm font-medium text-white">Starting Balance</h3>
+        <button type="button" data-close="settingsModal" class="p-1.5 text-neutral-400 hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="settingsForm" class="p-5 space-y-4">
+        <div>
+          <label for="sStartBalance" class="block text-[11px] text-neutral-400 mb-1.5">Account Capital ($)</label>
+          <input id="sStartBalance" type="number" step="any" min="0" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#050505] border border-white/20 font-mono text-sm text-white tabular-nums focus:outline-none focus:border-white" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" data-close="settingsModal" class="px-4 py-2 rounded-xl bg-[#050505] border border-white/20 text-xs text-neutral-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-20 lg:bottom-6 right-6 z-[80] hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0a0a0b] border border-white/25 text-xs text-white shadow-xl">
+    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+    <span id="toastText"></span>
+  </div>
+
+  <!-- ==================== TRADE AGENT DRAWER ==================== -->
+  <div id="agentDrawer" class="fixed inset-0 z-50 hidden justify-end bg-slate-950/70 backdrop-blur-sm">
+    <div class="glass-card w-full max-w-md h-full rounded-none sm:rounded-l-2xl flex flex-col border-l border-white/15 fade-in">
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/35 flex items-center justify-center shrink-0">
+            <i data-lucide="bot" class="w-4 h-4 text-sky-300"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm font-semibold text-white truncate">Trade Agent</h3>
+            <p id="agentStatus" class="text-[11px] text-emerald-400 truncate">Ready to talk • Live Trades Synced</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="agentVoiceToggleBtn" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-slate-400 transition-colors cursor-pointer">Voice OFF</button>
+          <button type="button" id="agentVoiceStopBtn" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 border border-white/10 text-[11px] text-slate-300 hover:text-rose-200 transition-colors cursor-pointer">Stop</button>
+          <button type="button" id="agentClearBtn" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-slate-300 transition-colors cursor-pointer">Clear</button>
+          <button type="button" id="closeAgentBtn" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="agentMessages" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+
+      <!-- Multi-Skill Selector & Batch Work Queue -->
+      <div class="px-4 py-2.5 border-t border-white/10 bg-slate-950/65 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
+            <span class="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-300">Agent Skills</span>
+          </div>
+          <select id="agentSkillSelect" class="px-2 py-1 rounded-lg bg-slate-900 border border-white/15 text-[11px] text-sky-200 focus:outline-none focus:border-sky-400">
+            <option value="all-rounder">All-Rounder (Audit + Build + Log)</option>
+            <option value="risk-auditor">Risk &amp; Drawdown Auditor</option>
+            <option value="journal-clerk">Trade Logger &amp; Cleaner</option>
+            <option value="ui-architect">UI &amp; Theme Architect</option>
+            <option value="session-coach">Session &amp; R:R Coach</option>
+          </select>
+        </div>
+
+        <div class="p-2.5 rounded-xl bg-slate-950/80 border border-white/10 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-400">
+              Work Queue (<span id="agentQueueCount" class="font-mono text-sky-300">0</span>)
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="agentRunQueueBtn" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-[10px] font-medium text-emerald-200 cursor-pointer">Run All</button>
+              <button type="button" id="agentClearQueueBtn" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] text-slate-400 hover:text-white cursor-pointer">Clear</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <input id="agentTaskInput" type="text" placeholder="একটি কাজ লিখুন (প্রতি লাইনে বা Add চাপুন)..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+            <button type="button" id="agentAddTaskBtn" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-[11px] text-sky-200 cursor-pointer">+ Add</button>
+          </div>
+
+          <div id="agentQueueList" class="max-h-32 overflow-y-auto space-y-1.5"></div>
+        </div>
+      </div>
+
+      <div class="px-4 py-2 border-t border-white/10 flex flex-wrap gap-1.5">
+        <button type="button" data-agent-prompt="আমার ট্রেডগুলোর সংক্ষিপ্ত অডিট দাও" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] text-slate-300 cursor-pointer">Audit Trades</button>
+        <button type="button" data-agent-prompt="Best and worst pair summary" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] text-slate-300 cursor-pointer">Best/Worst Pair</button>
+        <button type="button" data-agent-prompt="add trade XAUUSD BUY WIN +250" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] text-slate-300 cursor-pointer">+ Demo Trade</button>
+        <button type="button" id="agentToggleCustomizeBtn" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[10px] text-sky-200 cursor-pointer">Customize Site</button>
+      </div>
+
+      <!-- Direct Website Customizer Panel -->
+      <div id="agentCustomizePanel" class="hidden px-4 py-3 border-t border-white/10 bg-slate-950/80 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-medium uppercase tracking-[0.08em] text-sky-300">Website Customizer</span>
+          <button type="button" id="agentResetSiteBtn" class="text-[10px] text-rose-300 hover:text-rose-200 cursor-pointer">Reset Site</button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <input id="custBrandInput" type="text" placeholder="Brand Name (e.g. AlphaDesk)" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+          <input id="custSubtitleInput" type="text" placeholder="Subtitle (e.g. FX Desk)" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-theme-preset="sky" class="px-2 py-1 rounded-md bg-sky-500/20 border border-sky-400/40 text-[10px] text-sky-200 cursor-pointer">Sky Glass</button>
+          <button type="button" data-theme-preset="emerald" class="px-2 py-1 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-[10px] text-emerald-200 cursor-pointer">Emerald</button>
+          <button type="button" data-theme-preset="amber" class="px-2 py-1 rounded-md bg-amber-500/20 border border-amber-400/40 text-[10px] text-amber-200 cursor-pointer">Gold</button>
+          <button type="button" data-theme-preset="rose" class="px-2 py-1 rounded-md bg-rose-500/20 border border-rose-400/40 text-[10px] text-rose-200 cursor-pointer">Crimson</button>
+          <button type="button" id="custCompactBtn" class="px-2 py-1 rounded-md bg-white/10 border border-white/15 text-[10px] text-slate-200 cursor-pointer">Compact</button>
+        </div>
+        <textarea id="custCssInput" rows="2" placeholder="Custom CSS (e.g. .glass-card { border-radius: 24px; })" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/15 font-mono text-[10px] text-white placeholder-slate-500 focus:outline-none focus:border-sky-400"></textarea>
+        <button type="button" id="custApplyBtn" class="w-full py-1.5 rounded-lg bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/40 text-[11px] font-medium text-sky-100 cursor-pointer">Apply Customization</button>
+      </div>
+
+      <div class="px-4 py-2.5 border-t border-white/10 bg-slate-950/50 space-y-2">
+        <div class="flex items-center justify-between text-[10px] text-slate-400">
+          <span>AI Engine: <strong class="text-emerald-400">Direct Gemini (Built-in)</strong></span>
+          <span id="agentKeyState" class="font-mono text-emerald-400">No API Key Needed</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <select id="agentProviderSelect" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-white/15 font-mono text-[11px] text-white focus:outline-none focus:border-sky-400">
+            <option value="gemini">Direct Gemini (Free)</option>
+            <option value="auto">Auto Detect</option>
+            <option value="sandbase">Sandbase.ai</option>
+            <option value="openai">OpenAI</option>
+            <option value="groq">Groq</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="custom">Custom URL</option>
+          </select>
+          <input id="agentModelInput" type="text" placeholder="gemini-3-flash-preview" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-white/15 font-mono text-[11px] text-white placeholder-slate-600 focus:outline-none focus:border-sky-400" />
+        </div>
+        <input id="agentBaseUrlInput" type="url" placeholder="Custom Base URL (e.g. https://api.deepseek.com/v1)" class="hidden w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-white/15 font-mono text-[11px] text-white placeholder-slate-600 focus:outline-none focus:border-sky-400" />
+        <div class="flex items-center gap-2">
+          <input id="agentApiKeyInput" type="password" placeholder="Optional: Leave empty for Direct Gemini" class="flex-1 px-3 py-1.5 rounded-lg bg-slate-950 border border-white/15 font-mono text-[11px] text-white placeholder-slate-600 focus:outline-none focus:border-sky-400" />
+          <button type="button" id="agentSaveKeyBtn" class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-[11px] text-sky-200 cursor-pointer">Save</button>
+        </div>
+      </div>
+
+      <form id="agentForm" class="p-4 border-t border-white/10 flex items-center gap-2">
+        <input id="agentInput" type="text" required placeholder="বাংলায় বা ইংরেজিতে লিখুন..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+        <button type="submit" class="glass-cta px-4 py-2.5 rounded-xl text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="send" class="w-3.5 h-3.5"></i>
+          <span>Send</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'tradelog_pro_direct_v1';
+      const AGENT_KEY_STORAGE = 'tradelog_gemini_api_key_v1';
+      const AGENT_CONFIG_STORAGE = 'tradelog_agent_config_v1';
+      const AGENT_SITE_STORAGE = 'tradelog_agent_site_overrides_v1';
+      const AGENT_QUEUE_STORAGE = 'tradelog_agent_work_queue_v1';
+      const AGENT_SKILL_STORAGE = 'tradelog_agent_active_skill_v1';
+
+      const AGENT_SKILLS = {
+        'all-rounder': {
+          label: 'All-Rounder',
+          prompt: 'Act as a full-stack trading journal assistant with read, write, audit, and UI rebuild skills.'
+        },
+        'risk-auditor': {
+          label: 'Risk Auditor',
+          prompt: 'Prioritize drawdown control, expectancy, profit factor, losing streaks, and concrete risk rules.'
+        },
+        'journal-clerk': {
+          label: 'Journal Clerk',
+          prompt: 'Prioritize fast, accurate trade logging, updating outcomes/P/L, deleting duplicates, and CSV/data hygiene.'
+        },
+        'ui-architect': {
+          label: 'UI Architect',
+          prompt: 'Prioritize visual polish, glassmorphism, typography, spacing, and CSS/brand redesigns via tools.'
+        },
+        'session-coach': {
+          label: 'Session Coach',
+          prompt: 'Prioritize Asian/London/New York/Overlap session edge, R:R discipline, and pair-specific coaching.'
+        }
+      };
+
+      // Exact 29 deduplicated trading pairs
+      const TRADING_PAIRS = [
+        'EURUSD', 'GBPUSD', 'USDJPY', 'USDCHF', 'USDCAD', 'AUDUSD', 'NZDUSD',
+        'EURGBP', 'EURJPY', 'GBPJPY', 'AUDJPY', 'EURAUD', 'EURCHF', 'CADJPY',
+        'XAUUSD', 'XAGUSD', 'XPTUSD',
+        'US30', 'NAS100', 'SPX500', 'GER40', 'UK100', 'JPN225',
+        'BTCUSD', 'ETHUSD', 'SOLUSD', 'XRPUSD',
+        'USOIL', 'UKOIL'
+      ];
+
+      const DEFAULT_COMPOUNDING = {
+        startingCapital: 1000,
+        ratePercent: 5,
+        periods: 30,
+        periodType: 'Days'
+      };
+
+      const MONO_FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+
+      let state = {
+        startingBalance: 10000,
+        trades: [],
+        compounding: Object.assign({}, DEFAULT_COMPOUNDING)
+      };
+      let activeTab = 'dashboard';
+      let pendingDeleteId = null;
+      let calCursor = new Date();
+      let selectedDay = null;
+      let equityChart = null;
+      let outcomeChart = null;
+      let pairChart = null;
+      let compoundingChart = null;
+      let toastTimer = null;
+      let agentHistory = [];
+      let agentBusy = false;
+      let agentVoiceEnabled = false;
+      let currentAgentAudio = null;
+      let agentQueue = [];
+      let agentQueueRunning = false;
+      let activeAgentSkill = 'all-rounder';
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function toDateStr(d) {
+        const dt = d instanceof Date ? d : new Date(d);
+        return dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate());
+      }
+
+      function offsetDateStr(days) {
+        const dt = new Date();
+        dt.setDate(dt.getDate() + Number(days || 0));
+        return toDateStr(dt);
+      }
+
+      function normalizeSide(side) {
+        const s = String(side || '').trim().toUpperCase();
+        return s === 'SELL' || s === 'SHORT' ? 'SELL' : 'BUY';
+      }
+
+      function normalizeOutcome(outcome) {
+        const o = String(outcome || '').trim().toUpperCase();
+        if (o === 'LOSS' || o === 'L') return 'LOSS';
+        if (o === 'BE' || o === 'BREAKEVEN') return 'BE';
+        return 'WIN';
+      }
+
+      function fmtMoney(val, signed) {
+        const num = Number(val) || 0;
+        const abs = Math.abs(num).toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+        if (signed) {
+          if (num > 0) return '+$' + abs;
+          if (num < 0) return '-$' + abs;
+        }
+        return (num < 0 ? '-$' : '$') + abs;
+      }
+
+      function plColor(val) {
+        const num = Number(val) || 0;
+        if (num > 0) return 'text-emerald-400';
+        if (num < 0) return 'text-red-400';
+        return 'text-white';
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        const text = document.getElementById('toastText');
+        if (!toast || !text) return;
+        text.textContent = String(msg || '');
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 2600);
+      }
+
+      function generateTradeId() {
+        const existing = new Set((state.trades || []).map((t) => String(t.tradeId || '')));
+        let code = '';
+        for (let i = 0; i < 20; i++) {
+          code = 'TRD-' + String(Math.floor(1000 + Math.random() * 9000));
+          if (!existing.has(code)) return code;
+        }
+        return 'TRD-' + Date.now().toString().slice(-4);
+      }
+
+      function computeRR(entry, sl, tp) {
+        const e = Number(entry);
+        const s = Number(sl);
+        const t = Number(tp);
+        if (!Number.isFinite(e) || !Number.isFinite(s) || !Number.isFinite(t)) return '1:0.00';
+        const risk = Math.abs(e - s);
+        const reward = Math.abs(t - e);
+        if (risk <= 0) return '1:0.00';
+        return '1:' + (reward / risk).toFixed(2);
+      }
+
+      function parseRRValue(rrStr) {
+        const m = String(rrStr || '').match(/([\d.]+)\s*$/);
+        const v = m ? Number(m[1]) : 1;
+        return Number.isFinite(v) && v > 0 ? v : 1;
+      }
+
+      function derivePL(entry, sl, tp, side, outcome, lots, rrStr) {
+        const out = normalizeOutcome(outcome);
+        if (out === 'BE') return 0;
+        const l = Math.max(0.01, Number(lots) || 0.1);
+        const e = Number(entry);
+        const s = Number(sl);
+        const t = Number(tp);
+        const rr = parseRRValue(rrStr);
+        const baseRiskDollars = l * 100;
+        if (Number.isFinite(e) && Number.isFinite(s) && Number.isFinite(t) && Math.abs(e - s) > 0) {
+          const riskDist = Math.abs(e - s);
+          const rewardDist = Math.abs(t - e);
+          const ratio = rewardDist / riskDist;
+          return out === 'WIN' ? Number((baseRiskDollars * ratio).toFixed(2)) : Number((-baseRiskDollars).toFixed(2));
+        }
+        return out === 'WIN' ? Number((baseRiskDollars * rr).toFixed(2)) : Number((-baseRiskDollars).toFixed(2));
+      }
+
+      function isSafeUrl(url) {
+        const trimmed = String(url || '').trim();
+        if (!trimmed) return false;
+        try {
+          const u = new URL(trimmed);
+          return u.protocol === 'https:' || u.protocol === 'http:';
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function buildDemoTrades() {
+        return [
+          { id: 'demo-1', tradeId: 'TRD-1041', date: offsetDateStr(0), pair: 'XAUUSD', session: 'London', side: 'BUY', entry: 2642.50, stopLoss: 2634.00, takeProfit: 2663.75, rr: '1:2.50', outcome: 'WIN', lots: 0.50, pl: 815, imageLink: 'https://placehold.co/900x420/111622/34d399?text=XAUUSD+London+BUY+1:2.50' },
+          { id: 'demo-2', tradeId: 'TRD-1042', date: offsetDateStr(-1), pair: 'EURUSD', session: 'New York', side: 'SELL', entry: 1.0845, stopLoss: 1.0875, takeProfit: 1.0785, rr: '1:2.00', outcome: 'WIN', lots: 1.00, pl: 330, imageLink: '' },
+          { id: 'demo-3', tradeId: 'TRD-1043', date: offsetDateStr(-2), pair: 'NAS100', session: 'Overlap', side: 'BUY', entry: 20410, stopLoss: 20350, takeProfit: 20590, rr: '1:3.00', outcome: 'LOSS', lots: 0.40, pl: -300, imageLink: '' },
+          { id: 'demo-4', tradeId: 'TRD-1044', date: offsetDateStr(-4), pair: 'BTCUSD', session: 'Asian', side: 'BUY', entry: 94200, stopLoss: 93500, takeProfit: 95950, rr: '1:2.50', outcome: 'WIN', lots: 0.15, pl: 330, imageLink: '' },
+          { id: 'demo-5', tradeId: 'TRD-1045', date: offsetDateStr(-6), pair: 'GBPJPY', session: 'London', side: 'SELL', entry: 196.40, stopLoss: 196.90, takeProfit: 195.40, rr: '1:2.00', outcome: 'WIN', lots: 0.60, pl: 220, imageLink: '' },
+          { id: 'demo-6', tradeId: 'TRD-1046', date: offsetDateStr(-9), pair: 'USOIL', session: 'New York', side: 'SELL', entry: 71.20, stopLoss: 72.00, takeProfit: 69.60, rr: '1:2.00', outcome: 'LOSS', lots: 0.80, pl: -360, imageLink: '' },
+          { id: 'demo-7', tradeId: 'TRD-1047', date: offsetDateStr(-12), pair: 'US30', session: 'Overlap', side: 'BUY', entry: 42850, stopLoss: 42750, takeProfit: 43050, rr: '1:2.00', outcome: 'BE', lots: 0.30, pl: 0, imageLink: '' },
+          { id: 'demo-8', tradeId: 'TRD-1048', date: offsetDateStr(-16), pair: 'ETHUSD', session: 'Asian', side: 'BUY', entry: 3410, stopLoss: 3360, takeProfit: 3535, rr: '1:2.50', outcome: 'WIN', lots: 1.20, pl: 156, imageLink: '' },
+          { id: 'demo-9', tradeId: 'TRD-1049', date: offsetDateStr(-21), pair: 'USDJPY', session: 'London', side: 'SELL', entry: 154.80, stopLoss: 155.30, takeProfit: 153.80, rr: '1:2.00', outcome: 'WIN', lots: 0.75, pl: 452, imageLink: '' }
+        ];
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            state.trades = buildDemoTrades();
+            state.compounding = Object.assign({}, DEFAULT_COMPOUNDING);
+            saveState();
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          state.startingBalance = Number.isFinite(Number(parsed.startingBalance)) ? Number(parsed.startingBalance) : 10000;
+          state.trades = Array.isArray(parsed.trades)
+            ? parsed.trades.map((t, idx) => {
+                const entry = Number.isFinite(Number(t.entry)) ? Number(t.entry) : 0;
+                const stopLoss = Number.isFinite(Number(t.stopLoss)) ? Number(t.stopLoss) : 0;
+                const takeProfit = Number.isFinite(Number(t.takeProfit)) ? Number(t.takeProfit) : 0;
+                return Object.assign({}, t, {
+                  tradeId: t.tradeId || ('TRD-' + String(2000 + idx)),
+                  session: t.session || 'London',
+                  side: normalizeSide(t.side || t.type),
+                  entry,
+                  stopLoss,
+                  takeProfit,
+                  rr: t.rr || computeRR(entry, stopLoss, takeProfit),
+                  outcome: normalizeOutcome(t.outcome),
+                  lots: Number(t.lots) || 0.1,
+                  pl: Number(t.pl) || 0,
+                  imageLink: t.imageLink || t.notes || ''
+                });
+              })
+            : [];
+          state.compounding = Object.assign({}, DEFAULT_COMPOUNDING, parsed.compounding || {});
+        } catch (err) {
+          state.trades = buildDemoTrades();
+          state.compounding = Object.assign({}, DEFAULT_COMPOUNDING);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast('Storage quota reached');
+        }
+      }
+
+      function populatePairSelects() {
+        const filterPair = document.getElementById('filterPair');
+        const fPair = document.getElementById('fPair');
+        filterPair.innerHTML = '<option value="ALL">All Pairs (29)</option>' +
+          TRADING_PAIRS.map((p) => '<option value="' + p + '">' + p + '</option>').join('');
+        fPair.innerHTML = TRADING_PAIRS.map((p) => '<option value="' + p + '">' + p + '</option>').join('');
+      }
+
+      function switchTab(tab) {
+        activeTab = tab;
+        const titles = {
+          dashboard: 'Dashboard',
+          journal: 'Trade Journal',
+          calendar: 'Calendar',
+          compounding: 'Compounding Calculator'
+        };
+        document.getElementById('headerTitle').textContent = titles[tab] || 'Dashboard';
+
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== 'tab-' + tab);
+        });
+
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          const isDesktop = btn.closest('aside') !== null;
+          const active = btn.dataset.tab === tab;
+          if (isDesktop) {
+            btn.className = 'nav-tab w-full px-3.5 py-2.5 rounded-xl text-sm flex items-center gap-3 transition-all ' +
+              (active
+                ? 'bg-sky-500/15 text-sky-300 font-medium border border-sky-400/35'
+                : 'text-slate-400 hover:text-white hover:bg-slate-800/60 border border-transparent');
+          } else {
+            btn.className = 'nav-tab flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] transition-all ' +
+              (active ? 'text-sky-300 bg-sky-500/15 font-medium border border-sky-400/30' : 'text-slate-400');
+          }
+        });
+
+        if (tab === 'dashboard') renderDashboard();
+        if (tab === 'journal') renderJournal();
+        if (tab === 'calendar') renderCalendar();
+        if (tab === 'compounding') renderCompounding();
+      }
+
+      function calcWindowStats(list) {
+        const count = list.length;
+        const pl = list.reduce((s, t) => s + (Number(t.pl) || 0), 0);
+        const wins = list.filter((t) => normalizeOutcome(t.outcome) === 'WIN').length;
+        const wr = count ? (wins / count) * 100 : 0;
+        return { count, pl, wr };
+      }
+
+      function renderDashboard() {
+        document.getElementById('sidebarStartBalance').textContent = fmtMoney(state.startingBalance, false);
+
+        const todayStr = toDateStr(new Date());
+        const now = new Date();
+        const weekAgoStr = offsetDateStr(-7);
+        const monthPrefix = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
+
+        const dStats = calcWindowStats(state.trades.filter((t) => t.date === todayStr));
+        const wStats = calcWindowStats(state.trades.filter((t) => t.date >= weekAgoStr && t.date <= todayStr));
+        const mStats = calcWindowStats(state.trades.filter((t) => String(t.date).startsWith(monthPrefix)));
+
+        const setStrip = (prefix, s) => {
+          const el = document.getElementById('kpi' + prefix + 'PL');
+          el.textContent = fmtMoney(s.pl, true);
+          el.className = 'font-mono text-xl font-medium mt-0.5 tabular-nums ' + (s.pl === 0 ? 'text-white' : plColor(s.pl));
+          document.getElementById('kpi' + prefix + 'WR').textContent = s.wr.toFixed(1) + '% WR';
+          document.getElementById('kpi' + prefix + 'Trades').textContent = String(s.count);
+        };
+        setStrip('Daily', dStats);
+        setStrip('Weekly', wStats);
+        setStrip('Monthly', mStats);
+
+        const trades = state.trades;
+        const total = trades.length;
+        const wins = trades.filter((t) => normalizeOutcome(t.outcome) === 'WIN');
+        const losses = trades.filter((t) => normalizeOutcome(t.outcome) === 'LOSS');
+        const bes = trades.filter((t) => normalizeOutcome(t.outcome) === 'BE');
+
+        const netPL = trades.reduce((s, t) => s + (Number(t.pl) || 0), 0);
+        const grossProfit = wins.reduce((s, t) => s + Math.max(0, Number(t.pl) || 0), 0);
+        const grossLoss = Math.abs(losses.reduce((s, t) => s + Math.min(0, Number(t.pl) || 0), 0));
+        const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : (grossProfit > 0 ? 99.99 : 0);
+        const expectancy = total > 0 ? netPL / total : 0;
+
+        const biggestWin = wins.length ? Math.max(...wins.map((t) => Number(t.pl) || 0)) : 0;
+        const biggestLoss = losses.length ? Math.min(...losses.map((t) => Number(t.pl) || 0)) : 0;
+        const totalLots = trades.reduce((s, t) => s + (Number(t.lots) || 0), 0);
+        const activeDays = new Set(trades.map((t) => t.date)).size;
+
+        const avgWin = wins.length ? grossProfit / wins.length : 0;
+        const avgLoss = losses.length ? -(grossLoss / losses.length) : 0;
+        const winRate = total > 0 ? (wins.length / total) * 100 : 0;
+
+        const sorted = [...trades].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+        let peak = state.startingBalance;
+        let equity = state.startingBalance;
+        let maxDD = 0;
+        sorted.forEach((t) => {
+          equity += Number(t.pl) || 0;
+          if (equity > peak) peak = equity;
+          const dd = peak - equity;
+          if (dd > maxDD) maxDD = dd;
+        });
+
+        const netEl = document.getElementById('kpiNetPL');
+        netEl.textContent = fmtMoney(netPL, true);
+        netEl.className = 'font-mono text-xl sm:text-2xl font-medium mt-2 tabular-nums ' + plColor(netPL);
+
+        document.getElementById('kpiWinRate').textContent = winRate.toFixed(1) + '%';
+        document.getElementById('kpiProfitFactor').textContent = grossLoss === 0 && grossProfit > 0 ? '∞' : profitFactor.toFixed(2);
+        const expEl = document.getElementById('kpiExpectancy');
+        expEl.textContent = fmtMoney(expectancy, true);
+        expEl.className = 'font-mono text-xl sm:text-2xl font-medium mt-2 tabular-nums ' + plColor(expectancy);
+
+        document.getElementById('kpiBiggestWin').textContent = fmtMoney(biggestWin, true);
+        document.getElementById('kpiBiggestLoss').textContent = fmtMoney(biggestLoss, true);
+        document.getElementById('kpiTotalLots').textContent = totalLots.toFixed(2);
+        document.getElementById('kpiActiveDays').textContent = String(activeDays);
+        document.getElementById('kpiAvgWin').textContent = fmtMoney(avgWin, true);
+        document.getElementById('kpiAvgLoss').textContent = fmtMoney(avgLoss, true);
+        document.getElementById('kpiTotalTrades').textContent = String(total);
+        document.getElementById('kpiMaxDD').textContent = fmtMoney(-maxDD, true);
+
+        document.getElementById('chartEquityBadge').textContent = fmtMoney(state.startingBalance + netPL, false);
+        document.getElementById('donutTotal').textContent = String(total);
+        document.getElementById('donutWin').textContent = String(wins.length);
+        document.getElementById('donutLoss').textContent = String(losses.length);
+        document.getElementById('donutBE').textContent = String(bes.length);
+
+        renderCharts(sorted, wins.length, losses.length, bes.length);
+      }
+
+      function renderCharts(sortedTrades, winCount, lossCount, beCount) {
+        if (typeof Chart === 'undefined') return;
+
+        const tooltipCfg = {
+          backgroundColor: '#0a101d',
+          borderColor: 'rgba(56, 189, 248, 0.35)',
+          borderWidth: 1,
+          titleColor: '#94a3b8',
+          bodyColor: '#f8fafc',
+          titleFont: { family: MONO_FONT, size: 10, weight: '400' },
+          bodyFont: { family: MONO_FONT, size: 11, weight: '500' },
+          padding: 10
+        };
+
+        let bal = state.startingBalance;
+        const eqLabels = ['Start'];
+        const eqData = [Number(bal.toFixed(2))];
+        sortedTrades.forEach((t) => {
+          bal += Number(t.pl) || 0;
+          eqLabels.push(String(t.date).slice(5));
+          eqData.push(Number(bal.toFixed(2)));
+        });
+
+        if (equityChart) { equityChart.destroy(); equityChart = null; }
+        const eqCtx = document.getElementById('equityChart').getContext('2d');
+        const eqGrad = eqCtx.createLinearGradient(0, 0, 0, 260);
+        eqGrad.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+        eqGrad.addColorStop(1, 'rgba(56, 189, 248, 0.01)');
+
+        equityChart = new Chart(eqCtx, {
+          type: 'line',
+          data: {
+            labels: eqLabels,
+            datasets: [{
+              data: eqData,
+              borderColor: '#38bdf8',
+              backgroundColor: eqGrad,
+              borderWidth: 2,
+              fill: true,
+              tension: 0.3,
+              pointRadius: eqData.length > 25 ? 0 : 3,
+              pointBackgroundColor: '#e0f2fe'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: Object.assign({}, tooltipCfg, { callbacks: { label: (c) => fmtMoney(c.parsed.y, false) } })
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { family: MONO_FONT, size: 10 } } },
+              y: { grid: { color: 'rgba(148,163,184,0.1)' }, ticks: { color: '#94a3b8', font: { family: MONO_FONT, size: 10 }, callback: (v) => fmtMoney(v, false) } }
+            }
+          }
+        });
+
+        const hasData = (winCount + lossCount + beCount) > 0;
+        if (outcomeChart) { outcomeChart.destroy(); outcomeChart = null; }
+        outcomeChart = new Chart(document.getElementById('outcomeChart').getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: ['WIN', 'LOSS', 'BE'],
+            datasets: [{
+              data: hasData ? [winCount, lossCount, beCount] : [1],
+              backgroundColor: hasData ? ['#10b981', '#f43f5e', '#f59e0b'] : ['#1e293b'],
+              borderColor: '#0e1525',
+              borderWidth: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '76%',
+            plugins: { legend: { display: false }, tooltip: Object.assign({}, tooltipCfg, { enabled: hasData }) }
+          }
+        });
+
+        const byPair = {};
+        sortedTrades.forEach((t) => {
+          byPair[t.pair] = (byPair[t.pair] || 0) + (Number(t.pl) || 0);
+        });
+        const pairLabels = Object.keys(byPair);
+        const pairVals = pairLabels.map((p) => Number(byPair[p].toFixed(2)));
+        if (pairChart) { pairChart.destroy(); pairChart = null; }
+        pairChart = new Chart(document.getElementById('pairChart').getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: pairLabels.length ? pairLabels : ['No Data'],
+            datasets: [{
+              data: pairLabels.length ? pairVals : [0],
+              backgroundColor: pairLabels.length ? pairVals.map((v) => v >= 0 ? 'rgba(16, 185, 129, 0.85)' : 'rgba(244, 63, 94, 0.85)') : ['#1e293b'],
+              borderRadius: 6,
+              maxBarThickness: 38
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: Object.assign({}, tooltipCfg, { callbacks: { label: (c) => fmtMoney(c.parsed.y, true) } })
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#cbd5e1', font: { family: MONO_FONT, size: 10 } } },
+              y: { grid: { color: 'rgba(148,163,184,0.1)' }, ticks: { color: '#94a3b8', font: { family: MONO_FONT, size: 10 }, callback: (v) => fmtMoney(v, true) } }
+            }
+          }
+        });
+      }
+
+      function getFilteredTrades() {
+        const q = document.getElementById('searchInput').value.trim().toLowerCase();
+        const pair = document.getElementById('filterPair').value;
+        const outcome = document.getElementById('filterOutcome').value;
+        return [...state.trades]
+          .filter((t) => {
+            if (pair !== 'ALL' && t.pair !== pair) return false;
+            if (outcome !== 'ALL' && normalizeOutcome(t.outcome) !== outcome) return false;
+            if (q) {
+              const hay = [t.tradeId, t.date, t.pair, t.session, normalizeSide(t.side || t.type), t.rr, normalizeOutcome(t.outcome), t.imageLink].join(' ').toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+      }
+
+      function renderJournal() {
+        const list = getFilteredTrades();
+        document.getElementById('journalCount').textContent = list.length + (list.length === 1 ? ' trade' : ' trades');
+        const tbody = document.getElementById('tradesTableBody');
+
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="11" class="px-5 py-12 text-center text-neutral-400">No trades match your filters.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = list.map((t) => {
+          const side = normalizeSide(t.side || t.type);
+          const outcome = normalizeOutcome(t.outcome);
+          const safeImg = isSafeUrl(t.imageLink);
+
+          const sideBadge = side === 'BUY'
+            ? '<span class="px-2 py-0.5 rounded bg-emerald-600/15 text-emerald-400 border border-emerald-500/35 font-mono text-[10px]">BUY</span>'
+            : '<span class="px-2 py-0.5 rounded bg-red-600/15 text-red-400 border border-red-500/35 font-mono text-[10px]">SELL</span>';
+
+          const outBadge = outcome === 'WIN'
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-600/15 text-emerald-400 border border-emerald-500/35 font-mono text-[10px]">WIN</span>'
+            : outcome === 'LOSS'
+              ? '<span class="px-2.5 py-0.5 rounded-full bg-red-600/15 text-red-400 border border-red-500/35 font-mono text-[10px]">LOSS</span>'
+              : '<span class="px-2.5 py-0.5 rounded-full bg-white/10 text-white border border-white/25 font-mono text-[10px]">BE</span>';
+
+          const imgCell = safeImg
+            ? '<a href="' + escapeHtml(t.imageLink) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 text-white border border-white/25 font-mono text-[10px] hover:bg-white/20">Link</a>'
+            : '<span class="text-neutral-600">—</span>';
+
+          const actionsHtml = pendingDeleteId === t.id
+            ? '<div class="inline-flex items-center gap-1.5">' +
+                '<button type="button" data-confirm-del="' + escapeHtml(t.id) + '" class="px-2 py-1 rounded bg-red-600 text-white text-[10px] font-medium">Delete</button>' +
+                '<button type="button" data-cancel-del="1" class="px-2 py-1 rounded bg-white/15 text-white text-[10px]">Cancel</button>' +
+              '</div>'
+            : '<div class="inline-flex items-center gap-1">' +
+                '<button type="button" data-view="' + escapeHtml(t.id) + '" class="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10" title="View Details"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>' +
+                '<button type="button" data-edit="' + escapeHtml(t.id) + '" class="p-1.5 rounded-lg text-neutral-400 hover:text-emerald-400 hover:bg-white/10" title="Edit Trade"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
+                '<button type="button" data-ask-del="' + escapeHtml(t.id) + '" class="p-1.5 rounded-lg text-neutral-400 hover:text-red-400 hover:bg-white/10" title="Delete Trade"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' +
+              '</div>';
+
+          return '<tr class="hover:bg-white/[0.04]">' +
+            '<td class="px-4 py-3 font-mono text-white text-[11px]">' + escapeHtml(t.tradeId || 'TRD-0000') + '</td>' +
+            '<td class="px-4 py-3 font-mono text-neutral-300 tabular-nums">' + escapeHtml(t.date) + '</td>' +
+            '<td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-white/10 text-white border border-white/20 font-mono text-[11px]">' + escapeHtml(t.pair) + '</span></td>' +
+            '<td class="px-4 py-3 text-neutral-300 text-[11px]">' + escapeHtml(t.session || 'London') + '</td>' +
+            '<td class="px-4 py-3">' + sideBadge + '</td>' +
+            '<td class="px-4 py-3 font-mono text-neutral-300 text-right tabular-nums text-[11px]">' + (Number(t.entry) || 0) + ' / <span class="text-red-400">' + (Number(t.stopLoss) || 0) + '</span> / <span class="text-emerald-400">' + (Number(t.takeProfit) || 0) + '</span></td>' +
+            '<td class="px-4 py-3 font-mono text-white text-center tabular-nums">' + escapeHtml(t.rr || '1:0.00') + '</td>' +
+            '<td class="px-4 py-3 text-center">' + outBadge + '</td>' +
+            '<td class="px-4 py-3 font-mono font-medium text-right tabular-nums ' + plColor(t.pl) + '">' + fmtMoney(t.pl, true) + '</td>' +
+            '<td class="px-4 py-3 text-center">' + imgCell + '</td>' +
+            '<td class="px-4 py-3 text-right">' + actionsHtml + '</td>' +
+          '</tr>';
+        }).join('');
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function exportCsv() {
+        const list = getFilteredTrades();
+        const headers = ['TradeID', 'Date', 'Pair', 'Session', 'Side', 'Entry', 'StopLoss', 'TakeProfit', 'RR', 'Outcome', 'PL', 'ImageLink'];
+        const rows = list.map((t) => [
+          t.tradeId || '',
+          t.date,
+          t.pair,
+          t.session || 'London',
+          normalizeSide(t.side || t.type),
+          Number(t.entry) || 0,
+          Number(t.stopLoss) || 0,
+          Number(t.takeProfit) || 0,
+          t.rr || '',
+          normalizeOutcome(t.outcome),
+          Number(t.pl) || 0,
+          '"' + String(t.imageLink || '').replace(/"/g, '""') + '"'
+        ].join(','));
+        const csv = [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'tradelog_pro_' + toDateStr(new Date()) + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('CSV exported');
+      }
+
+      function renderCalendar() {
+        const y = calCursor.getFullYear();
+        const m = calCursor.getMonth();
+        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        document.getElementById('calTitle').textContent = monthNames[m] + ' ' + y;
+
+        const prefix = y + '-' + pad2(m + 1);
+        const monthTrades = state.trades.filter((t) => String(t.date).startsWith(prefix));
+        const monthPL = monthTrades.reduce((s, t) => s + (Number(t.pl) || 0), 0);
+        document.getElementById('calSummary').textContent = 'Monthly P/L: ' + fmtMoney(monthPL, true) + ' • ' + monthTrades.length + ' trades';
+
+        const byDay = {};
+        monthTrades.forEach((t) => {
+          if (!byDay[t.date]) byDay[t.date] = [];
+          byDay[t.date].push(t);
+        });
+
+        const firstDow = new Date(y, m, 1).getDay();
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const todayStr = toDateStr(new Date());
+
+        let html = '';
+        for (let i = 0; i < firstDow; i++) {
+          html += '<div class="min-h-[76px] rounded-xl bg-obsidian/30 border border-slate-800/40"></div>';
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const ds = prefix + '-' + pad2(d);
+          const list = byDay[ds] || [];
+          const dayPL = list.reduce((s, t) => s + (Number(t.pl) || 0), 0);
+          let cls = 'bg-[#050505] border-white/15 hover:border-white/40';
+          if (list.length) {
+            if (dayPL > 0) cls = 'bg-emerald-600/15 border-emerald-500/40 hover:border-emerald-400';
+            else if (dayPL < 0) cls = 'bg-red-600/15 border-red-500/40 hover:border-red-400';
+            else cls = 'bg-white/10 border-white/30 hover:border-white';
+          }
+          const ring = (ds === todayStr ? ' ring-1 ring-white' : '') + (selectedDay === ds ? ' ring-2 ring-emerald-500' : '');
+
+          html += '<button type="button" data-cal-day="' + ds + '" class="text-left min-h-[76px] sm:min-h-[90px] p-2.5 rounded-xl border flex flex-col justify-between transition-all ' + cls + ring + '">' +
+            '<div class="flex items-center justify-between w-full">' +
+              '<span class="font-mono text-[11px] tabular-nums ' + (ds === todayStr ? 'text-white font-semibold' : 'text-neutral-400') + '">' + d + '</span>' +
+              (list.length ? '<span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-black text-white border border-white/20 tabular-nums">' + list.length + 'T</span>' : '') +
+            '</div>' +
+            (list.length ? '<p class="font-mono text-[10px] sm:text-xs font-medium tabular-nums ' + plColor(dayPL) + '">' + fmtMoney(dayPL, true) + '</p>' : '') +
+          '</button>';
+        }
+        document.getElementById('calendarGrid').innerHTML = html;
+        renderDayInspector();
+      }
+
+      function renderDayInspector() {
+        const box = document.getElementById('dayInspector');
+        if (!selectedDay) { box.classList.add('hidden'); return; }
+        const list = state.trades.filter((t) => t.date === selectedDay);
+        const total = list.reduce((s, t) => s + (Number(t.pl) || 0), 0);
+        box.classList.remove('hidden');
+        document.getElementById('dayInspectorTitle').textContent = selectedDay + ' — Day Trades';
+        document.getElementById('dayInspectorMeta').textContent = list.length + ' trades • Net ' + fmtMoney(total, true);
+
+        const container = document.getElementById('dayInspectorList');
+        if (!list.length) {
+          container.innerHTML = '<p class="text-xs text-neutral-400">No trades recorded on this date.</p>';
+          return;
+        }
+        container.innerHTML = list.map((t) =>
+          '<div class="p-3.5 rounded-xl bg-[#050505] border border-white/15 flex flex-wrap items-center justify-between gap-3">' +
+            '<div class="flex items-center gap-3">' +
+              '<span class="font-mono text-xs px-2 py-0.5 rounded bg-white/10 text-white border border-white/25">' + escapeHtml(t.pair) + '</span>' +
+              '<span class="font-mono text-xs text-neutral-300">' + escapeHtml(normalizeSide(t.side || t.type)) + ' • ' + (Number(t.lots) || 0).toFixed(2) + ' lots • ' + escapeHtml(normalizeOutcome(t.outcome)) + '</span>' +
+              '<span class="text-xs text-neutral-400">' + escapeHtml(t.notes || '') + '</span>' +
+            '</div>' +
+            '<span class="font-mono text-sm font-medium tabular-nums ' + plColor(t.pl) + '">' + fmtMoney(t.pl, true) + '</span>' +
+          '</div>'
+        ).join('');
+      }
+
+      function renderCompounding() {
+        const c = state.compounding;
+        document.getElementById('cmpStart').value = c.startingCapital;
+        document.getElementById('cmpRate').value = c.ratePercent;
+        document.getElementById('cmpPeriods').value = c.periods;
+        document.getElementById('cmpType').value = c.periodType;
+
+        const start = Math.max(1, Number(c.startingCapital) || 1000);
+        const rate = Math.max(0, Number(c.ratePercent) || 0) / 100;
+        const periods = Math.min(365, Math.max(1, Math.floor(Number(c.periods) || 30)));
+        const pType = c.periodType || 'Days';
+        const singular = pType.slice(0, -1);
+
+        let bal = start;
+        const rows = [];
+        const labels = ['Start'];
+        const data = [Number(start.toFixed(2))];
+
+        for (let i = 1; i <= periods; i++) {
+          const sBal = bal;
+          const profit = sBal * rate;
+          bal = sBal + profit;
+          const growth = ((bal - start) / start) * 100;
+          rows.push({ i, sBal, profit, eBal: bal, growth });
+          labels.push(singular + ' ' + i);
+          data.push(Number(bal.toFixed(2)));
+        }
+
+        const totalProfit = bal - start;
+        const totalReturn = (totalProfit / start) * 100;
+
+        document.getElementById('cmpFinal').textContent = fmtMoney(bal, false);
+        document.getElementById('cmpFinalSub').textContent = 'After ' + periods + ' ' + pType;
+        document.getElementById('cmpProfit').textContent = fmtMoney(totalProfit, true);
+        document.getElementById('cmpReturn').textContent = (totalReturn >= 0 ? '+' : '') + totalReturn.toFixed(2) + '%';
+        document.getElementById('cmpBadge').textContent = (rate * 100).toFixed(1) + '% / ' + singular;
+        document.getElementById('cmpCount').textContent = periods + ' ' + pType.toLowerCase();
+
+        document.getElementById('cmpTableBody').innerHTML = rows.map((r) =>
+          '<tr class="hover:bg-white/[0.03]">' +
+            '<td class="px-5 py-2.5 font-mono text-neutral-300 tabular-nums">' + singular + ' ' + r.i + '</td>' +
+            '<td class="px-5 py-2.5 font-mono text-neutral-400 text-right tabular-nums">' + fmtMoney(r.sBal, false) + '</td>' +
+            '<td class="px-5 py-2.5 font-mono text-emerald-400 text-right tabular-nums">' + fmtMoney(r.profit, true) + '</td>' +
+            '<td class="px-5 py-2.5 font-mono font-medium text-white text-right tabular-nums">' + fmtMoney(r.eBal, false) + '</td>' +
+            '<td class="px-5 py-2.5 font-mono text-white text-right tabular-nums">+' + r.growth.toFixed(2) + '%</td>' +
+          '</tr>'
+        ).join('');
+
+        if (typeof Chart !== 'undefined') {
+          if (compoundingChart) { compoundingChart.destroy(); compoundingChart = null; }
+          const ctx = document.getElementById('compoundingChart').getContext('2d');
+          const grad = ctx.createLinearGradient(0, 0, 0, 280);
+          grad.addColorStop(0, 'rgba(22, 163, 74, 0.25)');
+          grad.addColorStop(1, 'rgba(22, 163, 74, 0.01)');
+
+          compoundingChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [{
+                data,
+                borderColor: '#16a34a',
+                backgroundColor: grad,
+                borderWidth: 2,
+                fill: true,
+                tension: 0.3,
+                pointRadius: data.length > 40 ? 0 : 2.5,
+                pointBackgroundColor: '#ffffff'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  backgroundColor: '#0a0a0b',
+                  borderColor: 'rgba(255,255,255,0.28)',
+                  borderWidth: 1,
+                  titleColor: '#d4d4d8',
+                  bodyColor: '#ffffff',
+                  titleFont: { family: MONO_FONT, size: 10 },
+                  bodyFont: { family: MONO_FONT, size: 11 },
+                  callbacks: { label: (c) => fmtMoney(c.parsed.y, false) }
+                }
+              },
+              scales: {
+                x: { grid: { display: false }, ticks: { color: '#a3a3a3', font: { family: MONO_FONT, size: 10 }, maxTicksLimit: 12 } },
+                y: { grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { color: '#a3a3a3', font: { family: MONO_FONT, size: 10 }, callback: (v) => fmtMoney(v, false) } }
+              }
+            }
+          });
+        }
+      }
+
+      function openTradeModal(trade) {
+        document.getElementById('editTradeId').value = trade ? trade.id : '';
+        document.getElementById('tradeModalTitle').textContent = trade ? 'Edit Trade' : 'Add New Trade';
+        document.getElementById('fTradeId').value = trade ? (trade.tradeId || generateTradeId()) : generateTradeId();
+        document.getElementById('fDate').value = trade ? trade.date : toDateStr(new Date());
+        document.getElementById('fSession').value = trade ? (trade.session || 'London') : 'London';
+        document.getElementById('fPair').value = trade ? trade.pair : 'XAUUSD';
+        document.getElementById('fSide').value = trade ? normalizeSide(trade.side || trade.type) : 'BUY';
+        document.getElementById('fOutcome').value = trade ? normalizeOutcome(trade.outcome) : 'WIN';
+        document.getElementById('fEntry').value = trade ? (trade.entry ?? '') : '';
+        document.getElementById('fSL').value = trade ? (trade.stopLoss ?? '') : '';
+        document.getElementById('fTP').value = trade ? (trade.takeProfit ?? '') : '';
+        document.getElementById('fRR').value = trade ? (trade.rr || '1:2.00') : '1:2.00';
+        document.getElementById('fLots').value = trade ? (Number(trade.lots) || 0.1) : 0.10;
+        document.getElementById('fPL').value = trade ? (trade.pl ?? '') : '';
+        document.getElementById('fImageLink').value = trade ? (trade.imageLink || '') : '';
+
+        const modal = document.getElementById('tradeModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function openDetailsModal(trade) {
+        if (!trade) return;
+        document.getElementById('detailsModal').dataset.tradeId = trade.id;
+        document.getElementById('dTradeId').textContent = trade.tradeId || 'TRD-0000';
+        document.getElementById('dDate').textContent = trade.date;
+        document.getElementById('dPair').textContent = trade.pair;
+        document.getElementById('dSession').textContent = trade.session || 'London';
+        document.getElementById('dSide').textContent = normalizeSide(trade.side || trade.type);
+        document.getElementById('dRR').textContent = trade.rr || '1:0.00';
+        document.getElementById('dOutcomePL').textContent = normalizeOutcome(trade.outcome) + ' • ' + fmtMoney(trade.pl, true);
+        document.getElementById('dEntry').textContent = String(Number(trade.entry) || 0);
+        document.getElementById('dSL').textContent = String(Number(trade.stopLoss) || 0);
+        document.getElementById('dTP').textContent = String(Number(trade.takeProfit) || 0);
+
+        const urlEl = document.getElementById('dImageUrl');
+        const wrap = document.getElementById('dImageWrap');
+        const img = document.getElementById('dImagePreview');
+        if (isSafeUrl(trade.imageLink)) {
+          urlEl.href = trade.imageLink;
+          urlEl.textContent = trade.imageLink;
+          img.onerror = () => { wrap.classList.add('hidden'); };
+          img.src = trade.imageLink;
+          wrap.classList.remove('hidden');
+        } else {
+          urlEl.href = '#';
+          urlEl.textContent = 'No image link';
+          img.src = '';
+          wrap.classList.add('hidden');
+        }
+
+        const modal = document.getElementById('detailsModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.querySelectorAll('[data-close]').forEach((btn) => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.close));
+        });
+
+        document.getElementById('openAddTradeBtn').addEventListener('click', () => openTradeModal(null));
+        document.getElementById('journalAddTradeBtn').addEventListener('click', () => openTradeModal(null));
+        document.getElementById('detailsEditBtn').addEventListener('click', () => {
+          const id = document.getElementById('detailsModal').dataset.tradeId;
+          closeModal('detailsModal');
+          const tr = state.trades.find((t) => t.id === id);
+          if (tr) openTradeModal(tr);
+        });
+
+        const syncRR = () => {
+          const e = document.getElementById('fEntry').value;
+          const s = document.getElementById('fSL').value;
+          const t = document.getElementById('fTP').value;
+          if (e !== '' && s !== '' && t !== '') {
+            document.getElementById('fRR').value = computeRR(e, s, t);
+          }
+        };
+        document.getElementById('autoCalcRrBtn').addEventListener('click', syncRR);
+        ['fEntry', 'fSL', 'fTP'].forEach((id) => {
+          document.getElementById(id).addEventListener('change', syncRR);
+        });
+
+        document.getElementById('autoCalcPlBtn').addEventListener('click', () => {
+          const pl = derivePL(
+            document.getElementById('fEntry').value,
+            document.getElementById('fSL').value,
+            document.getElementById('fTP').value,
+            document.getElementById('fSide').value,
+            document.getElementById('fOutcome').value,
+            document.getElementById('fLots').value,
+            document.getElementById('fRR').value
+          );
+          document.getElementById('fPL').value = String(pl);
+        });
+
+        const seedDemo = () => {
+          state.trades = buildDemoTrades();
+          saveState();
+          renderDashboard();
+          renderJournal();
+          renderCalendar();
+          showToast('9 demo trades loaded');
+        };
+        document.getElementById('headerSeedDemoBtn').addEventListener('click', seedDemo);
+        document.getElementById('journalSeedDemoBtn').addEventListener('click', seedDemo);
+
+        document.getElementById('tradeForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const editId = document.getElementById('editTradeId').value;
+          const entry = Number(document.getElementById('fEntry').value) || 0;
+          const stopLoss = Number(document.getElementById('fSL').value) || 0;
+          const takeProfit = Number(document.getElementById('fTP').value) || 0;
+          const side = normalizeSide(document.getElementById('fSide').value);
+          const outcome = normalizeOutcome(document.getElementById('fOutcome').value);
+          const lots = Number(document.getElementById('fLots').value) || 0.1;
+          const rr = document.getElementById('fRR').value.trim() || computeRR(entry, stopLoss, takeProfit);
+          const rawPL = document.getElementById('fPL').value;
+          const pl = rawPL === '' ? derivePL(entry, stopLoss, takeProfit, side, outcome, lots, rr) : (Number(rawPL) || 0);
+
+          const record = {
+            id: editId || ('t-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+            tradeId: document.getElementById('fTradeId').value.trim() || generateTradeId(),
+            date: document.getElementById('fDate').value,
+            pair: document.getElementById('fPair').value,
+            session: document.getElementById('fSession').value,
+            side,
+            entry,
+            stopLoss,
+            takeProfit,
+            rr,
+            outcome,
+            lots,
+            pl,
+            imageLink: document.getElementById('fImageLink').value.trim()
+          };
+
+          if (editId) {
+            const idx = state.trades.findIndex((t) => t.id === editId);
+            if (idx !== -1) state.trades[idx] = record;
+            showToast('Trade updated');
+          } else {
+            state.trades.push(record);
+            showToast('Trade added');
+          }
+          saveState();
+          closeModal('tradeModal');
+          renderDashboard();
+          renderJournal();
+          renderCalendar();
+        });
+
+        document.getElementById('tradesTableBody').addEventListener('click', (e) => {
+          const viewBtn = e.target.closest('[data-view]');
+          if (viewBtn) {
+            const tr = state.trades.find((t) => t.id === viewBtn.dataset.view);
+            if (tr) openDetailsModal(tr);
+            return;
+          }
+          const editBtn = e.target.closest('[data-edit]');
+          if (editBtn) {
+            const tr = state.trades.find((t) => t.id === editBtn.dataset.edit);
+            if (tr) openTradeModal(tr);
+            return;
+          }
+          const askBtn = e.target.closest('[data-ask-del]');
+          if (askBtn) { pendingDeleteId = askBtn.dataset.askDel; renderJournal(); return; }
+          if (e.target.closest('[data-cancel-del]')) { pendingDeleteId = null; renderJournal(); return; }
+          const confirmBtn = e.target.closest('[data-confirm-del]');
+          if (confirmBtn) {
+            state.trades = state.trades.filter((t) => t.id !== confirmBtn.dataset.confirmDel);
+            pendingDeleteId = null;
+            saveState();
+            renderDashboard();
+            renderJournal();
+            renderCalendar();
+            showToast('Trade deleted');
+          }
+        });
+
+        document.getElementById('searchInput').addEventListener('input', renderJournal);
+        document.getElementById('filterPair').addEventListener('change', renderJournal);
+        document.getElementById('filterOutcome').addEventListener('change', renderJournal);
+        document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+
+        document.getElementById('openSettingsBtn').addEventListener('click', () => {
+          document.getElementById('sStartBalance').value = state.startingBalance;
+          const m = document.getElementById('settingsModal');
+          m.classList.remove('hidden');
+          m.classList.add('flex');
+        });
+
+        document.getElementById('settingsForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.startingBalance = Math.max(0, Number(document.getElementById('sStartBalance').value) || 0);
+          saveState();
+          closeModal('settingsModal');
+          renderDashboard();
+          showToast('Starting balance updated');
+        });
+
+        document.getElementById('calPrevBtn').addEventListener('click', () => {
+          calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() - 1, 1);
+          renderCalendar();
+        });
+        document.getElementById('calNextBtn').addEventListener('click', () => {
+          calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + 1, 1);
+          renderCalendar();
+        });
+        document.getElementById('calTodayBtn').addEventListener('click', () => {
+          calCursor = new Date();
+          selectedDay = toDateStr(new Date());
+          renderCalendar();
+        });
+        document.getElementById('calendarGrid').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-cal-day]');
+          if (!btn) return;
+          selectedDay = btn.dataset.calDay;
+          renderCalendar();
+        });
+        document.getElementById('closeInspectorBtn').addEventListener('click', () => {
+          selectedDay = null;
+          renderDayInspector();
+          renderCalendar();
+        });
+
+        const onCompChange = () => {
+          const cmpStart = document.getElementById('cmpStart');
+          const cmpRate = document.getElementById('cmpRate');
+          const cmpPeriods = document.getElementById('cmpPeriods');
+          const cmpType = document.getElementById('cmpType');
+          if (!cmpStart || !cmpRate || !cmpPeriods || !cmpType) return;
+          state.compounding = {
+            startingCapital: Math.max(1, Number(cmpStart.value) || 1000),
+            ratePercent: Math.max(0, Number(cmpRate.value) || 0),
+            periods: Math.min(365, Math.max(1, Math.floor(Number(cmpPeriods.value) || 30))),
+            periodType: cmpType.value || 'Days'
+          };
+          saveState();
+          renderCompounding();
+        };
+        ['cmpStart', 'cmpRate', 'cmpPeriods', 'cmpType'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener('input', onCompChange);
+          el.addEventListener('change', onCompChange);
+        });
+        const cmpResetBtn = document.getElementById('cmpResetBtn');
+        if (cmpResetBtn) {
+          cmpResetBtn.addEventListener('click', () => {
+            state.compounding = Object.assign({}, DEFAULT_COMPOUNDING);
+            saveState();
+            renderCompounding();
+            showToast('Compounding defaults restored');
+          });
+        }
+
+        // Trade Agent Drawer Controls
+        const agentDrawer = document.getElementById('agentDrawer');
+        const openAgent = () => {
+          agentDrawer.classList.remove('hidden');
+          agentDrawer.classList.add('flex');
+          renderAgentMessages();
+          if (window.lucide) lucide.createIcons();
+          setTimeout(() => document.getElementById('agentInput').focus(), 50);
+        };
+        const closeAgent = () => {
+          agentDrawer.classList.add('hidden');
+          agentDrawer.classList.remove('flex');
+        };
+        document.getElementById('openAgentBtn').addEventListener('click', openAgent);
+        document.getElementById('closeAgentBtn').addEventListener('click', closeAgent);
+        agentDrawer.addEventListener('click', (e) => {
+          if (e.target === agentDrawer) closeAgent();
+        });
+        document.getElementById('agentClearBtn').addEventListener('click', () => {
+          stopAgentSpeech();
+          agentHistory = [];
+          renderAgentMessages();
+          showToast('Agent chat cleared');
+        });
+
+        const skillSelect = document.getElementById('agentSkillSelect');
+        const taskInput = document.getElementById('agentTaskInput');
+        const addTaskBtn = document.getElementById('agentAddTaskBtn');
+        const runQueueBtn = document.getElementById('agentRunQueueBtn');
+        const clearQueueBtn = document.getElementById('agentClearQueueBtn');
+        const queueListEl = document.getElementById('agentQueueList');
+
+        const loadQueueAndSkill = () => {
+          try {
+            const savedSkill = localStorage.getItem(AGENT_SKILL_STORAGE);
+            if (savedSkill && AGENT_SKILLS[savedSkill]) activeAgentSkill = savedSkill;
+            if (skillSelect) skillSelect.value = activeAgentSkill;
+
+            const rawQueue = localStorage.getItem(AGENT_QUEUE_STORAGE);
+            const parsedQueue = rawQueue ? JSON.parse(rawQueue) : [];
+            if (Array.isArray(parsedQueue)) {
+              agentQueue = parsedQueue.map((item) => ({
+                id: item.id || ('q-' + Math.random().toString(36).slice(2, 7)),
+                title: String(item.title || '').trim(),
+                skill: AGENT_SKILLS[item.skill] ? item.skill : activeAgentSkill,
+                status: item.status === 'running' ? 'queued' : (item.status || 'queued'),
+                result: String(item.result || '')
+              })).filter((item) => item.title);
+            }
+          } catch (err) {
+            agentQueue = [];
+          }
+          renderAgentQueue();
+        };
+
+        const saveQueue = () => {
+          try {
+            localStorage.setItem(AGENT_QUEUE_STORAGE, JSON.stringify(agentQueue));
+          } catch (err) {
+            // Ignore storage errors
+          }
+        };
+
+        const renderAgentQueue = () => {
+          const countEl = document.getElementById('agentQueueCount');
+          if (countEl) countEl.textContent = String(agentQueue.length);
+          if (!queueListEl) return;
+
+          if (!agentQueue.length) {
+            queueListEl.innerHTML = '<p class="text-[10px] text-slate-500 py-1">কোনো কাজ কিউতে নেই। একাধিক কাজ যোগ করে Run All চাপুন।</p>';
+            return;
+          }
+
+          queueListEl.innerHTML = agentQueue.map((item) => {
+            const badgeCls = item.status === 'done'
+              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
+              : item.status === 'running'
+                ? 'bg-sky-500/20 text-sky-200 border-sky-400/40'
+                : item.status === 'error'
+                  ? 'bg-rose-500/15 text-rose-300 border-rose-400/30'
+                  : 'bg-white/5 text-slate-300 border-white/10';
+            const skillLabel = (AGENT_SKILLS[item.skill] && AGENT_SKILLS[item.skill].label) || 'All-Rounder';
+
+            return '<div class="p-2 rounded-lg bg-slate-900/90 border border-white/10 flex items-center justify-between gap-2">' +
+              '<div class="min-w-0 flex-1">' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<span class="px-1.5 py-0.5 rounded border text-[9px] font-mono uppercase ' + badgeCls + '">' + escapeHtml(item.status) + '</span>' +
+                  '<span class="text-[9px] text-sky-300/90 truncate">' + escapeHtml(skillLabel) + '</span>' +
+                '</div>' +
+                '<p class="text-[11px] text-slate-200 truncate mt-0.5">' + escapeHtml(item.title) + '</p>' +
+              '</div>' +
+              '<div class="flex items-center gap-1 shrink-0">' +
+                '<button type="button" data-run-task="' + escapeHtml(item.id) + '" ' + (agentQueueRunning ? 'disabled' : '') + ' class="px-2 py-1 rounded bg-white/5 hover:bg-sky-500/20 border border-white/10 text-[10px] text-sky-200 disabled:opacity-40 cursor-pointer">Run</button>' +
+                '<button type="button" data-del-task="' + escapeHtml(item.id) + '" ' + (agentQueueRunning ? 'disabled' : '') + ' class="px-1.5 py-1 rounded bg-white/5 hover:bg-rose-500/20 border border-white/10 text-[10px] text-slate-400 hover:text-rose-200 disabled:opacity-40 cursor-pointer">×</button>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        };
+
+        const addTasksFromText = (rawText) => {
+          const lines = String(rawText || '')
+            .split(/\n+/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+          if (!lines.length) return;
+          lines.forEach((line) => {
+            agentQueue.push({
+              id: 'q-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              title: line,
+              skill: activeAgentSkill,
+              status: 'queued',
+              result: ''
+            });
+          });
+          saveQueue();
+          renderAgentQueue();
+          showToast(lines.length + ' task(s) added to queue');
+        };
+
+        const runSingleQueuedTask = async (taskId) => {
+          const task = agentQueue.find((t) => t.id === taskId);
+          if (!task || agentBusy) return;
+          task.status = 'running';
+          renderAgentQueue();
+          try {
+            const reply = await sendAgentMessage(task.title, { skillKey: task.skill, silentQueue: true });
+            task.status = 'done';
+            task.result = reply || 'Done';
+          } catch (err) {
+            task.status = 'error';
+            task.result = err && err.message ? err.message : 'Failed';
+          }
+          saveQueue();
+          renderAgentQueue();
+        };
+
+        const runAllQueuedTasks = async () => {
+          if (agentQueueRunning || agentBusy) return;
+          const pending = agentQueue.filter((t) => t.status === 'queued' || t.status === 'error');
+          if (!pending.length) {
+            showToast('No queued tasks to run');
+            return;
+          }
+          agentQueueRunning = true;
+          if (runQueueBtn) runQueueBtn.textContent = 'Running...';
+          renderAgentQueue();
+
+          for (const task of pending) {
+            task.status = 'running';
+            renderAgentQueue();
+            try {
+              const reply = await sendAgentMessage(task.title, { skillKey: task.skill, silentQueue: true });
+              task.status = 'done';
+              task.result = reply || 'Done';
+            } catch (err) {
+              task.status = 'error';
+              task.result = err && err.message ? err.message : 'Failed';
+            }
+            saveQueue();
+            renderAgentQueue();
+          }
+
+          agentQueueRunning = false;
+          if (runQueueBtn) runQueueBtn.textContent = 'Run All';
+          renderAgentQueue();
+          showToast('All queued tasks completed');
+        };
+
+        if (skillSelect) {
+          skillSelect.addEventListener('change', () => {
+            activeAgentSkill = AGENT_SKILLS[skillSelect.value] ? skillSelect.value : 'all-rounder';
+            try { localStorage.setItem(AGENT_SKILL_STORAGE, activeAgentSkill); } catch (err) {}
+            showToast('Skill switched: ' + AGENT_SKILLS[activeAgentSkill].label);
+          });
+        }
+        if (addTaskBtn && taskInput) {
+          addTaskBtn.addEventListener('click', () => {
+            addTasksFromText(taskInput.value);
+            taskInput.value = '';
+          });
+          taskInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              addTasksFromText(taskInput.value);
+              taskInput.value = '';
+            }
+          });
+        }
+        if (runQueueBtn) runQueueBtn.addEventListener('click', runAllQueuedTasks);
+        if (clearQueueBtn) {
+          clearQueueBtn.addEventListener('click', () => {
+            if (agentQueueRunning) return;
+            agentQueue = [];
+            saveQueue();
+            renderAgentQueue();
+            showToast('Work queue cleared');
+          });
+        }
+        if (queueListEl) {
+          queueListEl.addEventListener('click', (e) => {
+            const runBtn = e.target.closest('[data-run-task]');
+            if (runBtn) {
+              runSingleQueuedTask(runBtn.dataset.runTask);
+              return;
+            }
+            const delBtn = e.target.closest('[data-del-task]');
+            if (delBtn && !agentQueueRunning) {
+              agentQueue = agentQueue.filter((t) => t.id !== delBtn.dataset.delTask);
+              saveQueue();
+              renderAgentQueue();
+            }
+          });
+        }
+        loadQueueAndSkill();
+
+        const voiceToggleBtn = document.getElementById('agentVoiceToggleBtn');
+        const voiceStopBtn = document.getElementById('agentVoiceStopBtn');
+        const syncVoiceUi = () => {
+          if (!voiceToggleBtn) return;
+          if (agentVoiceEnabled) {
+            voiceToggleBtn.textContent = 'Voice ON';
+            voiceToggleBtn.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-[11px] text-emerald-200 transition-colors cursor-pointer';
+          } else {
+            voiceToggleBtn.textContent = 'Voice OFF';
+            voiceToggleBtn.className = 'px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-slate-400 transition-colors cursor-pointer';
+          }
+        };
+        syncVoiceUi();
+
+        if (voiceToggleBtn) {
+          voiceToggleBtn.addEventListener('click', () => {
+            agentVoiceEnabled = !agentVoiceEnabled;
+            syncVoiceUi();
+            if (!agentVoiceEnabled) {
+              stopAgentSpeech();
+              showToast('Voice OFF');
+            } else {
+              showToast('Voice ON');
+            }
+          });
+        }
+        if (voiceStopBtn) {
+          voiceStopBtn.addEventListener('click', stopAgentSpeech);
+        }
+        const agentMessagesEl = document.getElementById('agentMessages');
+        if (agentMessagesEl) {
+          agentMessagesEl.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-speak-idx]');
+            if (!btn) return;
+            const idx = Number(btn.dataset.speakIdx);
+            const msg = agentHistory[idx];
+            if (msg && msg.text) speakAgentText(msg.text);
+          });
+        }
+        const keyInput = document.getElementById('agentApiKeyInput');
+        const keyStateEl = document.getElementById('agentKeyState');
+        const providerSelect = document.getElementById('agentProviderSelect');
+        const modelInput = document.getElementById('agentModelInput');
+        const baseUrlInput = document.getElementById('agentBaseUrlInput');
+
+        const toggleCustomUrl = () => {
+          if (!baseUrlInput || !providerSelect) return;
+          const isCustom = providerSelect.value === 'custom';
+          baseUrlInput.classList.toggle('hidden', !isCustom);
+          if (providerSelect.value === 'sandbase') {
+            if (modelInput && !modelInput.value.trim()) {
+              modelInput.value = 'deepseek/deepseek-v4.1-flash-free';
+            }
+            if (baseUrlInput) baseUrlInput.value = 'https://api.sandbase.ai/v1';
+          } else if (providerSelect.value === 'openrouter') {
+            if (modelInput && !modelInput.value.trim()) {
+              modelInput.value = 'nvidia/nemotron-3.5-super-vl:free';
+            }
+          }
+        };
+        if (providerSelect) providerSelect.addEventListener('change', toggleCustomUrl);
+
+        const syncKeyUi = () => {
+          try {
+            const rawCfg = localStorage.getItem(AGENT_CONFIG_STORAGE);
+            const cfg = rawCfg ? JSON.parse(rawCfg) : {};
+            const savedKey = (cfg.apiKey || localStorage.getItem(AGENT_KEY_STORAGE) || '').trim();
+            if (keyInput) keyInput.value = savedKey;
+            if (providerSelect && cfg.provider) providerSelect.value = cfg.provider;
+            else if (providerSelect) providerSelect.value = 'gemini';
+            if (modelInput && cfg.model !== undefined) modelInput.value = cfg.model;
+            if (baseUrlInput && cfg.baseUrl !== undefined) baseUrlInput.value = cfg.baseUrl;
+            toggleCustomUrl();
+            if (keyStateEl) {
+              const label = savedKey
+                ? ('Custom Key (' + detectAgentProvider(savedKey, providerSelect ? providerSelect.value : 'gemini').toUpperCase() + ')')
+                : 'No API Key Needed';
+              keyStateEl.textContent = label;
+              keyStateEl.className = 'font-mono text-emerald-400';
+            }
+          } catch (err) {
+            // Ignore storage errors in sandboxed iframes
+          }
+        };
+        syncKeyUi();
+        document.getElementById('agentSaveKeyBtn').addEventListener('click', () => {
+          const apiKey = (keyInput ? keyInput.value : '').trim();
+          const provider = providerSelect ? providerSelect.value : 'auto';
+          const model = (modelInput ? modelInput.value : '').trim();
+          const baseUrl = (baseUrlInput ? baseUrlInput.value : '').trim();
+          try {
+            localStorage.setItem(AGENT_CONFIG_STORAGE, JSON.stringify({ apiKey, provider, model, baseUrl }));
+            if (apiKey) localStorage.setItem(AGENT_KEY_STORAGE, apiKey);
+            else localStorage.removeItem(AGENT_KEY_STORAGE);
+          } catch (err) {
+            showToast('Could not save API settings in browser storage');
+          }
+          syncKeyUi();
+          showToast(apiKey ? 'API settings saved' : 'API key cleared');
+        });
+
+        document.querySelectorAll('[data-agent-prompt]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            sendAgentMessage(btn.dataset.agentPrompt);
+          });
+        });
+
+        // Direct Website Customizer Controls
+        const customizePanel = document.getElementById('agentCustomizePanel');
+        const toggleCustomizeBtn = document.getElementById('agentToggleCustomizeBtn');
+        const custBrandInput = document.getElementById('custBrandInput');
+        const custSubtitleInput = document.getElementById('custSubtitleInput');
+        const custCssInput = document.getElementById('custCssInput');
+        const custApplyBtn = document.getElementById('custApplyBtn');
+        const custCompactBtn = document.getElementById('custCompactBtn');
+        const resetSiteBtn = document.getElementById('agentResetSiteBtn');
+
+        const syncCustomizerInputs = () => {
+          try {
+            const ov = JSON.parse(localStorage.getItem(AGENT_SITE_STORAGE) || '{}');
+            if (custBrandInput) custBrandInput.value = ov.brandName || '';
+            if (custSubtitleInput) custSubtitleInput.value = ov.subtitle || '';
+            if (custCssInput) custCssInput.value = ov.customCss || '';
+          } catch (err) {}
+        };
+
+        if (toggleCustomizeBtn && customizePanel) {
+          toggleCustomizeBtn.addEventListener('click', () => {
+            customizePanel.classList.toggle('hidden');
+            syncCustomizerInputs();
+          });
+        }
+
+        const themePresets = {
+          sky: '.glass-card:hover { border-color: rgba(56, 189, 248, 0.45); } .glass-cta { background: linear-gradient(145deg, rgba(56, 189, 248, 0.34), rgba(14, 165, 233, 0.16)); }',
+          emerald: '.glass-card:hover { border-color: rgba(16, 185, 129, 0.45); } .glass-cta { background: linear-gradient(145deg, rgba(16, 185, 129, 0.34), rgba(5, 150, 105, 0.18)); border-color: rgba(52, 211, 153, 0.5); }',
+          amber: '.glass-card:hover { border-color: rgba(245, 158, 11, 0.45); } .glass-cta { background: linear-gradient(145deg, rgba(245, 158, 11, 0.34), rgba(217, 119, 6, 0.18)); border-color: rgba(251, 191, 36, 0.5); }',
+          rose: '.glass-card:hover { border-color: rgba(244, 63, 94, 0.45); } .glass-cta { background: linear-gradient(145deg, rgba(244, 63, 94, 0.34), rgba(225, 29, 72, 0.18)); border-color: rgba(251, 113, 133, 0.5); }'
+        };
+
+        document.querySelectorAll('[data-theme-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = btn.dataset.themePreset;
+            const css = themePresets[preset] || themePresets.sky;
+            executeAgentToolCall({ name: 'apply_custom_css', args: { css } });
+            if (custCssInput) custCssInput.value = css;
+          });
+        });
+
+        if (custCompactBtn) {
+          custCompactBtn.addEventListener('click', () => {
+            const compactCss = '.glass-card { padding: 0.9rem !important; border-radius: 14px !important; } main { padding-top: 1rem !important; padding-bottom: 1rem !important; }';
+            executeAgentToolCall({ name: 'apply_custom_css', args: { css: compactCss } });
+            if (custCssInput) custCssInput.value = compactCss;
+          });
+        }
+
+        if (custApplyBtn) {
+          custApplyBtn.addEventListener('click', () => {
+            const brandName = custBrandInput ? custBrandInput.value.trim() : '';
+            const subtitle = custSubtitleInput ? custSubtitleInput.value.trim() : '';
+            const css = custCssInput ? custCssInput.value.trim() : '';
+            if (brandName || subtitle) {
+              executeAgentToolCall({ name: 'update_site_brand', args: { brandName, subtitle } });
+            }
+            if (css) {
+              executeAgentToolCall({ name: 'apply_custom_css', args: { css } });
+            }
+            showToast('Website customization applied');
+          });
+        }
+
+        if (resetSiteBtn) {
+          resetSiteBtn.addEventListener('click', () => {
+            executeAgentToolCall({ name: 'reset_website', args: {} });
+          });
+        }
+
+        document.getElementById('agentForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = document.getElementById('agentInput');
+          const msg = inp.value.trim();
+          if (!msg) return;
+          inp.value = '';
+          sendAgentMessage(msg);
+        });
+      }
+
+      function buildTradeSummaryForAgent() {
+        const trades = state.trades || [];
+        const total = trades.length;
+        const wins = trades.filter((t) => normalizeOutcome(t.outcome) === 'WIN').length;
+        const losses = trades.filter((t) => normalizeOutcome(t.outcome) === 'LOSS').length;
+        const netPL = trades.reduce((s, t) => s + (Number(t.pl) || 0), 0);
+        const wr = total ? ((wins / total) * 100).toFixed(1) : '0.0';
+
+        const pairMap = {};
+        trades.forEach((t) => {
+          pairMap[t.pair] = (pairMap[t.pair] || 0) + (Number(t.pl) || 0);
+        });
+        const pairs = Object.entries(pairMap).sort((a, b) => b[1] - a[1]);
+        const bestPair = pairs[0] ? pairs[0][0] + ' (' + fmtMoney(pairs[0][1], true) + ')' : 'N/A';
+        const worstPair = pairs.length ? pairs[pairs.length - 1][0] + ' (' + fmtMoney(pairs[pairs.length - 1][1], true) + ')' : 'N/A';
+
+        return { total, wins, losses, netPL, wr, bestPair, worstPair };
+      }
+
+      function buildLocalAgentReply(prompt) {
+        const s = buildTradeSummaryForAgent();
+        const isBn = /[অ-হ]/.test(prompt);
+        const text = String(prompt || '').trim();
+        const lower = text.toLowerCase();
+
+        const refreshViews = () => {
+          saveState();
+          renderDashboard();
+          renderJournal();
+          renderCalendar();
+        };
+
+        const balMatch = lower.match(/(?:starting\s*balance|balance|ব্যালেন্স)\s*(?:to|=|:|set)?\s*\$?\s*([\d,.]+)/i);
+        if (balMatch && (lower.includes('set') || lower.includes('change') || lower.includes('update') || lower.includes('ব্যালেন্স') || lower.includes('করো') || lower.includes('দাও'))) {
+          const val = Number(balMatch[1].replace(/,/g, ''));
+          if (Number.isFinite(val) && val >= 0) {
+            state.startingBalance = val;
+            refreshViews();
+            return isBn
+              ? 'Starting Balance আপডেট করে ' + fmtMoney(val, false) + ' করা হয়েছে।'
+              : 'Starting balance updated to ' + fmtMoney(val, false) + '.';
+          }
+        }
+
+        const delMatch = text.match(/(?:delete|remove|ডিলিট|মুছে)\s*(?:trade)?\s*(TRD-\d+)/i);
+        if (delMatch) {
+          const code = delMatch[1].toUpperCase();
+          const before = state.trades.length;
+          state.trades = state.trades.filter((t) => String(t.tradeId || '').toUpperCase() !== code);
+          if (state.trades.length < before) {
+            refreshViews();
+            return isBn ? code + ' ট্রেডটি জার্নাল থেকে মুছে ফেলা হয়েছে।' : 'Deleted trade ' + code + ' from your journal.';
+          }
+          return isBn ? code + ' আইডির কোনো ট্রেড পাওয়া যায়নি।' : 'No trade found with ID ' + code + '.';
+        }
+
+        if (lower.includes('add trade') || lower.includes('log trade') || text.includes('ট্রেড যোগ') || text.includes('নতুন ট্রেড')) {
+          const pairMatch = text.toUpperCase().match(/\b([A-Z]{3,6}USD|[A-Z]{6}|US30|NAS100|SPX500|GER40|UK100|JPN225|USOIL|UKOIL)\b/);
+          const pair = pairMatch && TRADING_PAIRS.includes(pairMatch[1]) ? pairMatch[1] : 'XAUUSD';
+          const side = /\bSELL\b/i.test(text) ? 'SELL' : 'BUY';
+          const outcome = /\bLOSS\b/i.test(text) ? 'LOSS' : (/\bBE\b/i.test(text) ? 'BE' : 'WIN');
+          const plMatch = text.match(/([+-]?\$?\s*\d+(?:\.\d+)?)/);
+          let pl = plMatch ? Number(plMatch[1].replace(/[$\s]/g, '')) : 0;
+          if (!plMatch) pl = outcome === 'WIN' ? 150 : (outcome === 'LOSS' ? -100 : 0);
+          if (outcome === 'LOSS' && pl > 0) pl = -pl;
+          if (outcome === 'BE') pl = 0;
+
+          const newTrade = {
+            id: 't-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            tradeId: generateTradeId(),
+            date: toDateStr(new Date()),
+            pair,
+            session: 'London',
+            side,
+            entry: 0,
+            stopLoss: 0,
+            takeProfit: 0,
+            rr: '1:2.00',
+            outcome,
+            lots: 0.10,
+            pl,
+            imageLink: ''
+          };
+          state.trades.push(newTrade);
+          refreshViews();
+          return isBn
+            ? 'নতুন ট্রেড যোগ করা হয়েছে: ' + newTrade.tradeId + ' • ' + pair + ' ' + side + ' ' + outcome + ' (' + fmtMoney(pl, true) + ')'
+            : 'Added trade ' + newTrade.tradeId + ' • ' + pair + ' ' + side + ' ' + outcome + ' (' + fmtMoney(pl, true) + ')';
+        }
+
+        const updMatch = text.match(/(?:update|edit|এডিট|আপডেট)\s*(?:trade)?\s*(TRD-\d+)/i);
+        if (updMatch) {
+          const code = updMatch[1].toUpperCase();
+          const tr = state.trades.find((t) => String(t.tradeId || '').toUpperCase() === code);
+          if (tr) {
+            if (/\bLOSS\b/i.test(text)) tr.outcome = 'LOSS';
+            else if (/\bWIN\b/i.test(text)) tr.outcome = 'WIN';
+            else if (/\bBE\b/i.test(text)) tr.outcome = 'BE';
+            const plMatch = text.match(/(?:pl|p\/l|\$)\s*([+-]?\d+(?:\.\d+)?)/i);
+            if (plMatch) tr.pl = Number(plMatch[1]);
+            refreshViews();
+            return isBn
+              ? code + ' আপডেট হয়েছে: ' + tr.outcome + ' (' + fmtMoney(tr.pl, true) + ')'
+              : 'Updated ' + code + ': ' + tr.outcome + ' (' + fmtMoney(tr.pl, true) + ')';
+          }
+        }
+
+        if (isBn) {
+          return 'লোকাল ট্রেড অডিট:\n• মোট ট্রেড: ' + s.total + ' (WIN: ' + s.wins + ', LOSS: ' + s.losses + ')\n• Win Rate: ' + s.wr + '% • Net P/L: ' + fmtMoney(s.netPL, true) + '\n• সেরা পেয়ার: ' + s.bestPair + '\n• দুর্বল পেয়ার: ' + s.worstPair + '\nকমান্ড উদাহরণ: "add trade XAUUSD BUY WIN +250", "delete TRD-1041", "set balance 15000"';
+        }
+        return 'Local Trade Audit:\n• Trades: ' + s.total + ' (' + s.wins + 'W / ' + s.losses + 'L)\n• Win Rate: ' + s.wr + '% • Net P/L: ' + fmtMoney(s.netPL, true) + '\n• Best Pair: ' + s.bestPair + '\n• Worst Pair: ' + s.worstPair + '\nCommands: "add trade XAUUSD BUY WIN +250", "delete TRD-1041", "set balance 15000"';
+      }
+
+      function executeAgentToolCall(call) {
+        const name = call && call.name;
+        const args = (call && call.args) || {};
+        const refresh = () => {
+          saveState();
+          renderDashboard();
+          renderJournal();
+          renderCalendar();
+        };
+
+        if (name === 'add_trade') {
+          const pair = TRADING_PAIRS.includes(String(args.pair || '').toUpperCase()) ? String(args.pair).toUpperCase() : 'XAUUSD';
+          const side = normalizeSide(args.side);
+          const outcome = normalizeOutcome(args.outcome);
+          const entry = Number(args.entry) || 0;
+          const stopLoss = Number(args.stopLoss) || 0;
+          const takeProfit = Number(args.takeProfit) || 0;
+          const lots = Number(args.lots) || 0.1;
+          const rr = args.rr || computeRR(entry, stopLoss, takeProfit);
+          const pl = args.pl !== undefined ? Number(args.pl) : derivePL(entry, stopLoss, takeProfit, side, outcome, lots, rr);
+          const record = {
+            id: 't-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            tradeId: generateTradeId(),
+            date: args.date || toDateStr(new Date()),
+            pair,
+            session: args.session || 'London',
+            side,
+            entry,
+            stopLoss,
+            takeProfit,
+            rr,
+            outcome,
+            lots,
+            pl,
+            imageLink: args.imageLink || ''
+          };
+          state.trades.push(record);
+          refresh();
+          return { ok: true, added: record };
+        }
+
+        if (name === 'update_trade') {
+          const code = String(args.tradeId || '').toUpperCase();
+          const tr = state.trades.find((t) => String(t.tradeId || '').toUpperCase() === code || t.id === args.tradeId);
+          if (!tr) return { ok: false, error: 'Trade not found: ' + code };
+          if (args.date) tr.date = String(args.date);
+          if (args.pair && TRADING_PAIRS.includes(String(args.pair).toUpperCase())) tr.pair = String(args.pair).toUpperCase();
+          if (args.session) tr.session = String(args.session);
+          if (args.side) tr.side = normalizeSide(args.side);
+          if (args.outcome) tr.outcome = normalizeOutcome(args.outcome);
+          if (args.entry !== undefined) tr.entry = Number(args.entry) || 0;
+          if (args.stopLoss !== undefined) tr.stopLoss = Number(args.stopLoss) || 0;
+          if (args.takeProfit !== undefined) tr.takeProfit = Number(args.takeProfit) || 0;
+          if (args.rr) tr.rr = String(args.rr);
+          if (args.lots !== undefined) tr.lots = Number(args.lots) || 0.1;
+          if (args.pl !== undefined) tr.pl = Number(args.pl) || 0;
+          if (args.imageLink !== undefined) tr.imageLink = String(args.imageLink);
+          refresh();
+          return { ok: true, updated: tr };
+        }
+
+        if (name === 'delete_trade') {
+          const code = String(args.tradeId || '').toUpperCase();
+          const before = state.trades.length;
+          state.trades = state.trades.filter((t) => String(t.tradeId || '').toUpperCase() !== code && t.id !== args.tradeId);
+          if (state.trades.length < before) {
+            refresh();
+            return { ok: true, deleted: code };
+          }
+          return { ok: false, error: 'Trade not found: ' + code };
+        }
+
+        if (name === 'set_starting_balance') {
+          const bal = Number(args.amount);
+          if (!Number.isFinite(bal) || bal < 0) return { ok: false, error: 'Invalid balance' };
+          state.startingBalance = bal;
+          refresh();
+          return { ok: true, startingBalance: bal };
+        }
+
+        if (name === 'apply_custom_css') {
+          const css = String(args.css || '');
+          let overrides = {};
+          try { overrides = JSON.parse(localStorage.getItem(AGENT_SITE_STORAGE) || '{}'); } catch (e) { overrides = {}; }
+          overrides.customCss = css;
+          try { localStorage.setItem(AGENT_SITE_STORAGE, JSON.stringify(overrides)); } catch (e) {}
+          const styleEl = document.getElementById('agentCustomStyle');
+          if (styleEl) styleEl.textContent = css;
+          showToast('Agent applied custom CSS');
+          return { ok: true, applied: 'custom_css' };
+        }
+
+        if (name === 'update_site_brand') {
+          const brandName = String(args.brandName || '').trim();
+          const subtitle = String(args.subtitle || '').trim();
+          const accent = String(args.accentColor || '').trim();
+          let overrides = {};
+          try { overrides = JSON.parse(localStorage.getItem(AGENT_SITE_STORAGE) || '{}'); } catch (e) { overrides = {}; }
+          if (brandName) overrides.brandName = brandName;
+          if (subtitle) overrides.subtitle = subtitle;
+          if (accent) overrides.accentColor = accent;
+          try { localStorage.setItem(AGENT_SITE_STORAGE, JSON.stringify(overrides)); } catch (e) {}
+          applySiteOverrides();
+          showToast('Agent updated website branding');
+          return { ok: true, updated: overrides };
+        }
+
+        if (name === 'switch_tab') {
+          const tab = String(args.tab || 'dashboard').toLowerCase();
+          if (['dashboard', 'journal', 'calendar', 'compounding'].includes(tab)) {
+            switchTab(tab);
+            return { ok: true, tab };
+          }
+          return { ok: false, error: 'Invalid tab: ' + tab };
+        }
+
+        if (name === 'run_custom_js') {
+          const code = String(args.code || '');
+          try {
+            const fn = new Function('state', 'saveState', 'renderDashboard', 'renderJournal', 'renderCalendar', 'switchTab', 'showToast', code);
+            fn(state, saveState, renderDashboard, renderJournal, renderCalendar, switchTab, showToast);
+            showToast('Agent executed rebuild script');
+            return { ok: true, executed: true };
+          } catch (err) {
+            return { ok: false, error: err && err.message ? err.message : 'JS error' };
+          }
+        }
+
+        if (name === 'reset_website') {
+          try { localStorage.removeItem(AGENT_SITE_STORAGE); } catch (e) {}
+          const styleEl = document.getElementById('agentCustomStyle');
+          if (styleEl) styleEl.textContent = '';
+          location.reload();
+          return { ok: true, reset: true };
+        }
+
+        return { ok: false, error: 'Unknown tool: ' + name };
+      }
+
+      function applySiteOverrides() {
+        try {
+          const overrides = JSON.parse(localStorage.getItem(AGENT_SITE_STORAGE) || '{}');
+          if (overrides.customCss) {
+            const styleEl = document.getElementById('agentCustomStyle');
+            if (styleEl) styleEl.textContent = overrides.customCss;
+          }
+          if (overrides.brandName) {
+            const brandSpan = document.querySelector('aside .text-sm.font-medium.tracking-tight.text-white');
+            if (brandSpan) brandSpan.textContent = overrides.brandName;
+            document.title = overrides.brandName + ' — Trading Journal';
+          }
+          if (overrides.subtitle) {
+            const subEl = document.querySelector('aside .text-\\[10px\\].text-slate-400');
+            if (subEl) subEl.textContent = overrides.subtitle;
+          }
+          if (overrides.accentColor) {
+            document.documentElement.style.setProperty('--agent-accent', overrides.accentColor);
+          }
+        } catch (err) {
+          // Ignore malformed overrides
+        }
+      }
+
+      const JOURNAL_TOOLS = [{
+        functionDeclarations: [
+          {
+            name: 'add_trade',
+            description: 'Add a new trade to the trading journal.',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                date: { type: 'STRING', description: 'YYYY-MM-DD' },
+                pair: { type: 'STRING', description: 'Trading pair, e.g. XAUUSD' },
+                session: { type: 'STRING', description: 'Asian, London, New York, or Overlap' },
+                side: { type: 'STRING', description: 'BUY or SELL' },
+                outcome: { type: 'STRING', description: 'WIN, LOSS, or BE' },
+                entry: { type: 'NUMBER', description: 'Entry price' },
+                stopLoss: { type: 'NUMBER', description: 'Stop loss price' },
+                takeProfit: { type: 'NUMBER', description: 'Take profit price' },
+                rr: { type: 'STRING', description: 'Risk to reward, e.g. 1:2.00' },
+                lots: { type: 'NUMBER', description: 'Lot size' },
+                pl: { type: 'NUMBER', description: 'Profit or loss in USD' },
+                imageLink: { type: 'STRING', description: 'Optional chart URL' }
+              },
+              required: ['pair', 'side', 'outcome']
+            }
+          },
+          {
+            name: 'update_trade',
+            description: 'Update an existing trade by tradeId (e.g. TRD-1041).',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                tradeId: { type: 'STRING', description: 'Trade ID like TRD-1041' },
+                date: { type: 'STRING' },
+                pair: { type: 'STRING' },
+                session: { type: 'STRING' },
+                side: { type: 'STRING' },
+                outcome: { type: 'STRING' },
+                entry: { type: 'NUMBER' },
+                stopLoss: { type: 'NUMBER' },
+                takeProfit: { type: 'NUMBER' },
+                rr: { type: 'STRING' },
+                lots: { type: 'NUMBER' },
+                pl: { type: 'NUMBER' },
+                imageLink: { type: 'STRING' }
+              },
+              required: ['tradeId']
+            }
+          },
+          {
+            name: 'delete_trade',
+            description: 'Delete a trade by tradeId (e.g. TRD-1041).',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                tradeId: { type: 'STRING', description: 'Trade ID like TRD-1041' }
+              },
+              required: ['tradeId']
+            }
+          },
+          {
+            name: 'set_starting_balance',
+            description: 'Set the account starting balance in USD.',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                amount: { type: 'NUMBER', description: 'New starting balance' }
+              },
+              required: ['amount']
+            }
+          },
+          {
+            name: 'apply_custom_css',
+            description: 'Apply or replace custom CSS across the entire website to redesign colors, layout, fonts, cards, or animations.',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                css: { type: 'STRING', description: 'Valid CSS rules to inject into the page' }
+              },
+              required: ['css']
+            }
+          },
+          {
+            name: 'update_site_brand',
+            description: 'Update the website brand name, subtitle, and page title.',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                brandName: { type: 'STRING', description: 'New site brand name' },
+                subtitle: { type: 'STRING', description: 'New sidebar subtitle' },
+                accentColor: { type: 'STRING', description: 'Hex or CSS color' }
+              }
+            }
+          },
+          {
+            name: 'switch_tab',
+            description: 'Switch the active website tab (dashboard, journal, calendar, compounding).',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                tab: { type: 'STRING', description: 'dashboard | journal | calendar | compounding' }
+              },
+              required: ['tab']
+            }
+          },
+          {
+            name: 'run_custom_js',
+            description: 'Execute JavaScript with full access to DOM and app state to rebuild or modify any part of the website.',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                code: { type: 'STRING', description: 'JavaScript code to run' }
+              },
+              required: ['code']
+            }
+          },
+          {
+            name: 'reset_website',
+            description: 'Clear all custom agent CSS/branding overrides and reload the default website.',
+            parameters: {
+              type: 'OBJECT',
+              properties: {}
+            }
+          }
+        ]
+      }];
+
+      function renderAgentMessages() {
+        const box = document.getElementById('agentMessages');
+        if (!box) return;
+        if (!agentHistory.length) {
+          box.innerHTML = '<div class="p-3.5 rounded-xl bg-sky-500/10 border border-sky-400/25 text-xs text-slate-200 leading-relaxed">হ্যালো! আমি আপনার <span class="text-sky-300 font-medium">Trade Agent</span>। বাংলায় লিখলে বাংলা ভয়েসে এবং ইংরেজিতে লিখলে ইংরেজি ভয়েসে পড়ে শোনাবো।</div>';
+          return;
+        }
+        box.innerHTML = agentHistory.map((m, idx) => {
+          const isUser = m.role === 'user';
+          const listenBtn = !isUser
+            ? '<div class="mt-2 pt-1.5 border-t border-white/10 flex justify-end">' +
+                '<button type="button" data-speak-idx="' + idx + '" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/5 hover:bg-sky-500/20 border border-white/10 text-[10px] text-sky-300 transition-colors cursor-pointer">' +
+                  '<i data-lucide="volume-2" class="w-3 h-3"></i><span>Listen</span>' +
+                '</button>' +
+              '</div>'
+            : '';
+          return '<div class="flex ' + (isUser ? 'justify-end' : 'justify-start') + '">' +
+            '<div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed whitespace-pre-wrap ' +
+              (isUser
+                ? 'bg-sky-500/25 border border-sky-400/35 text-white rounded-br-sm'
+                : 'bg-white/[0.06] border border-white/10 text-slate-200 rounded-bl-sm') + '">' +
+              escapeHtml(m.text) +
+              listenBtn +
+            '</div>' +
+          '</div>';
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function stopAgentSpeech() {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+        if (currentAgentAudio) {
+          try {
+            currentAgentAudio.pause();
+            currentAgentAudio.currentTime = 0;
+          } catch (err) {
+            // Ignore audio pause errors
+          }
+          currentAgentAudio = null;
+        }
+      }
+
+      function cleanTextForSpeech(rawText) {
+        return String(rawText || '')
+          .replace(/\[Journal Updated:.*?\]/g, '')
+          .replace(/```[\s\S]*?```/g, ' ')
+          .replace(/\*\*/g, '')
+          .replace(/\*/g, '')
+          .replace(/[`~_#>|\\/]/g, ' ')
+          .replace(/[•▪◦→⇒—–◆◇★☆]/g, ', ')
+          .replace(/[\u2600-\u27BF]/g, '')
+          .replace(/\n+/g, '. ')
+          .replace(/\s*,\s*,+/g, ', ')
+          .replace(/\s*\.\s*\.+/g, '. ')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+      }
+
+      function base64ToArrayBuffer(base64) {
+        const binaryString = atob(String(base64 || ''));
+        const len = binaryString.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+        return bytes.buffer;
+      }
+
+      function pcmToWavBlob(pcm16, sampleRate) {
+        const numChannels = 1;
+        const bitsPerSample = 16;
+        const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+        const blockAlign = numChannels * (bitsPerSample / 8);
+        const dataSize = pcm16.length * 2;
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, bitsPerSample, true);
+        writeStr(36, 'data');
+        view.setUint32(40, dataSize, true);
+        for (let i = 0; i < pcm16.length; i++) {
+          view.setInt16(44 + i * 2, pcm16[i], true);
+        }
+        return new Blob([buffer], { type: 'audio/wav' });
+      }
+
+      async function speakWithGeminiHumanTTS(cleanText, isBengali) {
+        let savedKey = '';
+        try {
+          const cfg = JSON.parse(localStorage.getItem(AGENT_CONFIG_STORAGE) || '{}');
+          savedKey = (cfg.apiKey || localStorage.getItem(AGENT_KEY_STORAGE) || '').trim();
+        } catch (err) {
+          savedKey = '';
+        }
+        const apiKey = savedKey.startsWith('AIza') ? savedKey : '';
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+        const stylePrompt = isBengali
+          ? `একদম স্বাভাবিক, শান্ত ও মানুষের মতো সাবলীল বাংলায় পড়ে শোনাও (কোনো চিহ্ন বা ব্র্যাকেট উচ্চারণ করবে না): ${cleanText}`
+          : `Read this naturally like a friendly, calm human assistant without pronouncing symbols: ${cleanText}`;
+
+        const payload = {
+          contents: [{ parts: [{ text: stylePrompt }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: isBengali ? 'Aoede' : 'Zephyr' }
+              }
+            }
+          },
+          model: 'gemini-2.5-flash-preview-tts'
+        };
+
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('Gemini TTS ' + res.status);
+        const result = await res.json();
+        const part = result?.candidates?.[0]?.content?.parts?.[0];
+        const audioData = part?.inlineData?.data;
+        const mimeType = part?.inlineData?.mimeType || '';
+        if (!audioData || !mimeType.startsWith('audio/')) throw new Error('No audio returned');
+
+        const rateMatch = mimeType.match(/rate=(\d+)/);
+        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+        const pcm16 = new Int16Array(base64ToArrayBuffer(audioData));
+        const wavBlob = pcmToWavBlob(pcm16, sampleRate);
+        const audioUrl = URL.createObjectURL(wavBlob);
+        const audio = new Audio(audioUrl);
+        currentAgentAudio = audio;
+        audio.onended = () => URL.revokeObjectURL(audioUrl);
+        await audio.play();
+      }
+
+      function speakAgentText(rawText) {
+        stopAgentSpeech();
+        const text = cleanTextForSpeech(rawText);
+        if (!text) return;
+
+        const isBengali = /[\u0980-\u09FF]/.test(text);
+        const targetLang = isBengali ? 'bn' : 'en';
+        const fullLang = isBengali ? 'bn-BD' : 'en-US';
+
+        speakWithGeminiHumanTTS(text, isBengali).catch(() => {
+          if ('speechSynthesis' in window) {
+            const voices = window.speechSynthesis.getVoices() || [];
+            const candidates = voices.filter((v) =>
+              isBengali
+                ? (/^bn/i.test(v.lang) || /bengali|bangla/i.test(v.name))
+                : (/^en/i.test(v.lang))
+            );
+            const matchVoice =
+              candidates.find((v) => /natural|neural|online|google|samantha|aria|jenny|zira/i.test(v.name)) ||
+              candidates[0];
+
+            if (matchVoice) {
+              try {
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = matchVoice.lang || fullLang;
+                utter.voice = matchVoice;
+                utter.rate = isBengali ? 0.96 : 0.98;
+                utter.pitch = 1.02;
+                window.speechSynthesis.speak(utter);
+                return;
+              } catch (err) {
+                // Fall through to Google TTS audio fallback
+              }
+            }
+          }
+
+          const shortText = text.slice(0, 190);
+          const ttsUrl = 'https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' +
+            encodeURIComponent(targetLang) + '&q=' + encodeURIComponent(shortText);
+          try {
+            const audio = new Audio(ttsUrl);
+            currentAgentAudio = audio;
+            audio.play().catch(() => {});
+          } catch (err) {
+            // Ignore audio fallback errors
+          }
+        });
+      }
+
+      function detectAgentProvider(apiKey, selectedProvider) {
+        if (selectedProvider && selectedProvider !== 'auto') return selectedProvider;
+        const k = String(apiKey || '').trim();
+        if (k.startsWith('AIza')) return 'gemini';
+        if (k.startsWith('gsk_')) return 'groq';
+        if (k.startsWith('sk-or-')) return 'openrouter';
+        if (k.startsWith('sk-')) return 'openai';
+        return 'gemini';
+      }
+
+      function getOpenAITools() {
+        return JOURNAL_TOOLS[0].functionDeclarations.map((fn) => ({
+          type: 'function',
+          function: {
+            name: fn.name,
+            description: fn.description,
+            parameters: {
+              type: 'object',
+              properties: Object.fromEntries(
+                Object.entries(fn.parameters.properties || {}).map(([k, v]) => [
+                  k,
+                  { type: String(v.type || 'string').toLowerCase(), description: v.description }
+                ])
+              ),
+              required: fn.parameters.required || []
+            }
+          }
+        }));
+      }
+
+      async function callOpenAICompatibleAgent(apiKey, provider, model, baseUrl, historyMsgs, systemPrompt) {
+        const cleanBase = String(baseUrl || '').trim().replace(/\/+$/, '');
+        const customUrl = cleanBase.endsWith('/chat/completions')
+          ? cleanBase
+          : (cleanBase + '/chat/completions');
+        const defaults = {
+          sandbase: { url: 'https://api.sandbase.ai/v1/chat/completions', model: 'deepseek/deepseek-v4.1-flash-free' },
+          openai: { url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini' },
+          groq: { url: 'https://api.groq.com/openai/v1/chat/completions', model: 'llama-3.3-70b-versatile' },
+          openrouter: { url: 'https://openrouter.ai/api/v1/chat/completions', model: 'nvidia/nemotron-3.5-super-vl:free' },
+          custom: { url: customUrl, model: model || 'gpt-4o-mini' }
+        };
+        const cfg = defaults[provider] || defaults.openai;
+        if (provider === 'custom' && !cleanBase) throw new Error('Missing Custom Base URL');
+
+        const messages = [{ role: 'system', content: systemPrompt }].concat(
+          historyMsgs.map((m) => ({
+            role: m.role === 'user' ? 'user' : 'assistant',
+            content: m.text
+          }))
+        );
+
+        const executedNotes = [];
+        let useTools = true;
+        for (let step = 0; step < 4; step++) {
+          const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + apiKey
+          };
+          if (provider === 'openrouter') {
+            headers['HTTP-Referer'] = window.location.origin || 'https://tradelog.local';
+            headers['X-Title'] = 'TradeLog Pro';
+          }
+          const bodyObj = {
+            model: model || cfg.model,
+            messages
+          };
+          if (useTools) {
+            bodyObj.tools = getOpenAITools();
+            bodyObj.tool_choice = 'auto';
+          }
+          const res = await fetch(cfg.url, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(bodyObj)
+          });
+          if (!res.ok) {
+            if (useTools && (res.status === 400 || res.status === 422)) {
+              useTools = false;
+              continue;
+            }
+            let errDetail = '';
+            try {
+              const errJson = await res.json();
+              errDetail = errJson?.error?.message || errJson?.message || '';
+            } catch (e) {
+              errDetail = '';
+            }
+            throw new Error(provider.toUpperCase() + ' ' + res.status + (errDetail ? ': ' + errDetail.slice(0, 60) : ''));
+          }
+          const data = await res.json();
+          const msg = data?.choices?.[0]?.message;
+          if (!msg) throw new Error('Empty response');
+
+          const toolCalls = msg.tool_calls || [];
+          if (toolCalls.length) {
+            messages.push(msg);
+            for (const tc of toolCalls) {
+              let parsedArgs = {};
+              try { parsedArgs = JSON.parse(tc.function.arguments || '{}'); } catch (e) { parsedArgs = {}; }
+              const result = executeAgentToolCall({ name: tc.function.name, args: parsedArgs });
+              executedNotes.push(tc.function.name + ': ' + (result.ok ? 'OK' : (result.error || 'ERR')));
+              messages.push({
+                role: 'tool',
+                tool_call_id: tc.id,
+                content: JSON.stringify(result)
+              });
+            }
+            continue;
+          }
+
+          const reply = String(msg.content || '').trim();
+          if (reply) {
+            return executedNotes.length ? reply + '\n\n[Journal Updated: ' + executedNotes.join(', ') + ']' : reply;
+          }
+          if (executedNotes.length) return 'Journal updated: ' + executedNotes.join(', ');
+          throw new Error('Empty response');
+        }
+        return executedNotes.length ? 'Journal updated: ' + executedNotes.join(', ') : 'Done.';
+      }
+
+      async function callGeminiAgent(contents, systemPrompt) {
+        let cfg = {};
+        try {
+          cfg = JSON.parse(localStorage.getItem(AGENT_CONFIG_STORAGE) || '{}');
+        } catch (err) {
+          cfg = {};
+        }
+        let savedKey = (cfg.apiKey || '').trim();
+        if (!savedKey) {
+          try { savedKey = (localStorage.getItem(AGENT_KEY_STORAGE) || '').trim(); } catch (err) { savedKey = ''; }
+        }
+        const apiKey = savedKey || '';
+        const provider = savedKey ? detectAgentProvider(apiKey, cfg.provider || 'auto') : 'gemini';
+        if (savedKey && provider !== 'gemini') {
+          return callOpenAICompatibleAgent(apiKey, provider, cfg.model || '', cfg.baseUrl || '', agentHistory.slice(-10), systemPrompt);
+        }
+        const geminiModel = (cfg.model || 'gemini-3-flash-preview').trim();
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${apiKey}`;
+        let workingContents = contents.slice();
+        const executedNotes = [];
+
+        for (let step = 0; step < 4; step++) {
+          const payload = {
+            contents: workingContents,
+            tools: JOURNAL_TOOLS,
+            systemInstruction: { parts: [{ text: systemPrompt }] }
+          };
+          let delay = 1000;
+          let data = null;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+              data = await res.json();
+              break;
+            }
+            if (res.status !== 429 && res.status < 500) {
+              throw new Error('API error ' + res.status);
+            }
+            await new Promise((r) => setTimeout(r, delay));
+            delay *= 2;
+          }
+          if (!data) throw new Error('Retry exhausted');
+
+          const candidate = data?.candidates?.[0];
+          const parts = candidate?.content?.parts || [];
+          const fnCalls = parts.filter((p) => p && p.functionCall).map((p) => p.functionCall);
+
+          if (fnCalls.length) {
+            workingContents.push({ role: 'model', parts });
+            const responseParts = fnCalls.map((call) => {
+              const result = executeAgentToolCall(call);
+              executedNotes.push(call.name + ': ' + (result.ok ? 'OK' : (result.error || 'ERR')));
+              return {
+                functionResponse: {
+                  name: call.name,
+                  response: result
+                }
+              };
+            });
+            workingContents.push({ role: 'user', parts: responseParts });
+            continue;
+          }
+
+          const text = parts.map((p) => p && p.text).filter(Boolean).join('\n').trim();
+          if (text) {
+            return executedNotes.length ? text + '\n\n[Journal Updated: ' + executedNotes.join(', ') + ']' : text;
+          }
+          if (executedNotes.length) {
+            return 'Journal updated: ' + executedNotes.join(', ');
+          }
+          throw new Error('Empty response');
+        }
+        return executedNotes.length ? 'Journal updated: ' + executedNotes.join(', ') : 'Done.';
+      }
+
+      async function sendAgentMessage(userText, opts) {
+        if (agentBusy) return '';
+        agentBusy = true;
+        const options = opts || {};
+        const skillKey = AGENT_SKILLS[options.skillKey] ? options.skillKey : activeAgentSkill;
+        const skillObj = AGENT_SKILLS[skillKey] || AGENT_SKILLS['all-rounder'];
+        const statusEl = document.getElementById('agentStatus');
+        statusEl.textContent = 'Thinking (' + skillObj.label + ')...';
+
+        agentHistory.push({ role: 'user', text: '[' + skillObj.label + '] ' + userText });
+        renderAgentMessages();
+
+        const summary = buildTradeSummaryForAgent();
+        const fullJournalSnapshot = {
+          startingBalance: state.startingBalance,
+          trades: (state.trades || []).map((t) => ({
+            tradeId: t.tradeId,
+            date: t.date,
+            pair: t.pair,
+            session: t.session,
+            side: normalizeSide(t.side),
+            entry: t.entry,
+            stopLoss: t.stopLoss,
+            takeProfit: t.takeProfit,
+            rr: t.rr,
+            outcome: normalizeOutcome(t.outcome),
+            lots: t.lots,
+            pl: t.pl
+          }))
+        };
+
+        const langRule = 'Reply in the same language as the user (Bengali or English).';
+
+        const systemPrompt = 'You are Trade Agent inside TradeLog Pro with FULL READ, WRITE, AND REBUILD ACCESS to both the trading journal and the entire website DOM/CSS/JS. Active Skill: ' + skillObj.label + ' — ' + skillObj.prompt + ' Use the provided tools (add_trade, update_trade, delete_trade, set_starting_balance, apply_custom_css, update_site_brand, switch_tab, run_custom_js, reset_website) whenever the user asks to edit the journal or rebuild/redesign the website. ' + langRule + ' Summary: ' +
+          JSON.stringify(summary) + '. Full journal JSON: ' + JSON.stringify(fullJournalSnapshot);
+
+        const apiContents = agentHistory.slice(-10).map((m) => ({
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: m.text }]
+        }));
+
+        let finalReply = '';
+        try {
+          const reply = await callGeminiAgent(apiContents, systemPrompt);
+          finalReply = reply;
+          agentHistory.push({ role: 'model', text: reply });
+          statusEl.textContent = 'Ready • ' + skillObj.label;
+          if (agentVoiceEnabled && !options.silentQueue) speakAgentText(reply);
+        } catch (err) {
+          const fallback = buildLocalAgentReply(userText);
+          finalReply = fallback;
+          agentHistory.push({ role: 'model', text: fallback });
+          const reason = err && err.message ? err.message : 'Local fallback';
+          statusEl.textContent = 'Local Audit Mode • ' + reason;
+          if (agentVoiceEnabled && !options.silentQueue) speakAgentText(fallback);
+        } finally {
+          agentBusy = false;
+          renderAgentMessages();
+        }
+        return finalReply;
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+          loadState();
+          applySiteOverrides();
+          populatePairSelects();
+          bindEvents();
+          switchTab('dashboard');
+          if (window.lucide) lucide.createIcons();
+        });
+      } else {
+        try {
+          loadState();
+          applySiteOverrides();
+          populatePairSelects();
+          bindEvents();
+          switchTab('dashboard');
+          if (window.lucide) lucide.createIcons();
+        } catch (err) {
+          console.error('Init error:', err);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
